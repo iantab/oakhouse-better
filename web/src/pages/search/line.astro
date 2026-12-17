@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import Chevron from '../../components/Chevron.astro';
 import { linesWithListings } from '../../lib/data';
+import { num } from '../../lib/format';
 
 const base = import.meta.env.BASE_URL;
 const lines = linesWithListings(20);
@@ -12,7 +13,6 @@ for (const l of lines) {
   byOperator.set(op, [...(byOperator.get(op) ?? []), l]);
 }
 const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].length);
-const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 
 <Base title="Search by line & station">
@@ -60,7 +60,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
                       {line.stations.map((s) => (
                         <label class="label font-normal">
                           <input class="input" type="checkbox" name="st" value={s.ids.join('.')} data-line={line.id} />
-                          {s.name} <span class="count">{fmt(s.units)}</span>
+                          {s.name} <span class="count">{num(s.units)}</span>
                         </label>
                       ))}
                     </div>

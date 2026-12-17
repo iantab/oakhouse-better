@@ -1,4 +1,64 @@
-// Shapes of the JSON written by scraper/build.py (the search index's are in filter.ts).
+// Shapes of the JSON written by scraper/build.py.
+
+/** Operator: o = Oakhouse, x = Xross House. */
+export type Operator = 'o' | 'x';
+
+/** Room status: available, soon, full. */
+export type Status = 'a' | 's' | 'f';
+
+/** Share-house room class (both operators' wording normalised). */
+export type RoomClass = 'private' | 'semi' | 'dorm';
+
+/** A building in the search index (public/data/search-index.json), which the browser filters. */
+export interface IndexProperty {
+  id: number;
+  o: Operator;
+  k: 'h' | 'a';
+  /** Listing category, e.g. SHAREHOUSE (see TYPE_OF in filter.ts). */
+  c: string;
+  n: string;
+  /** Area path: prefecture / region / ward slugs. */
+  a: string[];
+  w: string | null;
+  lat: number | null;
+  lng: number | null;
+  /** Oakhouse only: the building's page on oakhouse.jp (Xross rooms each have their own page, in `l`). */
+  h?: string;
+  /** Building structure: wood / steel / rc, null when not stated. */
+  b: string | null;
+  /** Year built; null when the listing doesn't say. */
+  y: number | null;
+  st: [name: string, walk: number | null, lines: string[], ids: number[]][];
+}
+
+/** A room or apartment unit in the search index. */
+export interface IndexUnit {
+  p: number;
+  u: string;
+  n: string;
+  s: Status;
+  /** Available-from date (YYYY-MM-DD) for rooms available soon. */
+  d: string | null;
+  r: number | null;
+  /** Monthly total (rent + maintenance). */
+  t: number | null;
+  sz: number | null;
+  f: number | null;
+  rt: string | null;
+  /** Share-house room class; null for apartments. */
+  rc: RoomClass | null;
+  /** Indexes into SearchIndex.amenities. */
+  am: number[];
+  /** Where the unit opens: its own page or anchor on the operator's site, else the building page. */
+  l: string;
+}
+
+export interface SearchIndex {
+  updated: string;
+  amenities: string[];
+  properties: IndexProperty[];
+  units: IndexUnit[];
+}
 
 export interface AreaNode {
   slug: string;
@@ -40,7 +100,7 @@ export interface Meta {
   properties: number;
   units: number;
   available: number;
-  operators?: Partial<Record<'oakhouse' | 'xross' | 'lifull', { properties: number; units: number }>>;
+  operators?: Partial<Record<'oakhouse' | 'xross', { properties: number; units: number }>>;
 }
 
 /** A room on a building page (buildings.json). Optional fields are omitted when the source doesn't say. */
@@ -52,7 +112,7 @@ export interface BuildingRoom {
   rent?: number;
   maint?: number;
   total?: number;
-  /** One-time contract / registration fee (LIFULL: initial cost beyond the first 30 days, e.g. cleaning). */
+  /** One-time contract / registration fee. */
   fee?: number;
   size?: number;
   floor?: number;
@@ -66,21 +126,15 @@ export interface BuildingRoom {
   url: string;
   /** Oakhouse brokered apartments: [label, value] fee rows. */
   fees?: [string, string][];
-  /** LIFULL: [stay length, discount per day, cleaning fee]. */
-  plans?: [string, number, number | null][];
-  beds?: string[];
-  /** LIFULL: paying the whole stay at once is the only option. */
-  pu?: 1;
 }
 
 /** One building page's data, written by scraper/build.py. Facts only: no operator photos or descriptions. */
 export interface Building {
   id: number;
-  o: 'o' | 'x' | 'l';
+  o: Operator;
   kind: 'house' | 'apartment';
   category: string;
   name: string;
-  name_ja?: string;
   address?: string;
   address_ja?: string;
   postcode?: string;
@@ -90,7 +144,7 @@ export interface Building {
   area?: string[];
   lat?: number;
   lng?: number;
-  /** Oakhouse only: its building page (Xross and LIFULL rooms each have their own). */
+  /** Oakhouse only: its building page (Xross rooms each have their own). */
   ext?: string;
   /** [name, walk minutes, line ids]. */
   stations?: [string, number | null, string[]][];

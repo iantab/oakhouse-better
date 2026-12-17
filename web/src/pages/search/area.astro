@@ -4,10 +4,10 @@ import Breadcrumb from '../../components/Breadcrumb.astro';
 import Chevron from '../../components/Chevron.astro';
 import { getData } from '../../lib/data';
 import { groupTokyo } from '../../lib/tokyo';
+import { num } from '../../lib/format';
 
 const base = import.meta.env.BASE_URL;
 const { areas } = getData();
-const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 
 <Base title="Search by area">
@@ -38,7 +38,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
               <summary>
                 <label class="label">
                   <input class="input" type="checkbox" name="area" value={pref.slug} />
-                  {pref.name} <span class="count">{fmt(pref.units)}</span>
+                  {pref.name} <span class="count">{num(pref.units)}</span>
                 </label>
                 <Chevron />
               </summary>
@@ -54,20 +54,20 @@ const fmt = (n: number) => n.toLocaleString('en-US');
                             <legend>
                               <label class="label">
                                 <input class="input" type="checkbox" data-children={paths(wards23.groups.flatMap((g) => g.wards))} />
-                                Tokyo 23 wards <span class="count">{fmt(wards23.units)}</span>
+                                Tokyo 23 wards <span class="count">{num(wards23.units)}</span>
                               </label>
                             </legend>
                             {wards23.groups.map((g) => (
                               <div class="flex flex-col gap-3 ps-6">
                                 <label class="label">
                                   <input class="input" type="checkbox" data-children={paths(g.wards)} />
-                                  {g.name} <span class="count">{fmt(g.units)}</span>
+                                  {g.name} <span class="count">{num(g.units)}</span>
                                 </label>
                                 <div class="checks ps-6">
                                   {g.wards.map((w) => (
                                     <label class="label font-normal">
                                       <input class="input" type="checkbox" name="area" value={w.path} />
-                                      {w.name} <span class="count">{fmt(w.units)}</span>
+                                      {w.name} <span class="count">{num(w.units)}</span>
                                     </label>
                                   ))}
                                 </div>
@@ -80,14 +80,14 @@ const fmt = (n: number) => n.toLocaleString('en-US');
                             <legend>
                               <label class="label">
                                 <input class="input" type="checkbox" data-children={paths(rest.wards)} />
-                                Rest of Tokyo (Tama area) <span class="count">{fmt(rest.units)}</span>
+                                Rest of Tokyo (Tama area) <span class="count">{num(rest.units)}</span>
                               </label>
                             </legend>
                             <div class="checks ps-6">
                               {rest.wards.map((w) => (
                                 <label class="label font-normal">
                                   <input class="input" type="checkbox" name="area" value={w.path} />
-                                  {w.name} <span class="count">{fmt(w.units)}</span>
+                                  {w.name} <span class="count">{num(w.units)}</span>
                                 </label>
                               ))}
                             </div>
@@ -102,7 +102,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
                       <legend>
                         <label class="label">
                           <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}`} />
-                          {region.name} <span class="count">{fmt(region.units)}</span>
+                          {region.name} <span class="count">{num(region.units)}</span>
                         </label>
                       </legend>
                       {region.children.length > 0 && (
@@ -110,7 +110,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
                           {region.children.map((ward) => (
                             <label class="label font-normal">
                               <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}/${ward.slug}`} />
-                              {ward.name} <span class="count">{fmt(ward.units)}</span>
+                              {ward.name} <span class="count">{num(ward.units)}</span>
                             </label>
                           ))}
                         </div>

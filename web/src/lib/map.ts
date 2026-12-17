@@ -5,17 +5,17 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 can't find its worker inside a bundle; Vite emits it as a file and gives us the URL
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { CATEGORY_LABELS, OPERATORS, price, type Group } from './filter';
+import { esc, plural, yen } from './format';
+import { icon } from './icons';
 
 setWorkerUrl(workerUrl);
-import { CATEGORY_LABELS, esc, OPERATORS, yen, type Group } from './filter';
 
 const STYLES = { light: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' };
 const SOURCE = 'buildings';
 // Point colours per operator, matching the site's brand green for Oakhouse
-const OP_COLOURS = { light: { o: '#1f7a5c', x: '#c2410c', l: '#be185d' }, dark: { o: '#5fd4a6', x: '#fb923c', l: '#f472b6' } };
+const OP_COLOURS = { light: { o: '#1f7a5c', x: '#c2410c' }, dark: { o: '#5fd4a6', x: '#fb923c' } };
 const FONT = ['Noto Sans Regular'];
-const EXT_ICON =
-  '<svg class="ext-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 // Place names: wards/cities in indigo (distinct from the green/orange building dots), neighbourhoods in slate
 const LABEL_COLOURS = {
   light: { ward: '#4338ca', area: '#334155', halo: '#ffffff' },
@@ -31,15 +31,15 @@ export function toGeoJSON(groups: Group[], base: string): FeatureCollection<Poin
   for (const g of groups) {
     const p = g.prop;
     if (p.lat == null || p.lng == null) continue;
-    const prices = g.units.map((u) => u.t ?? u.r).filter((n): n is number => n != null);
+    const prices = g.units.map(price).filter((n): n is number => n != null);
     features.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
       properties: {
         id: p.id,
-        op: p.o ?? 'o',
+        op: p.o,
         name: p.n,
-        kind: `${CATEGORY_LABELS[p.c] ?? p.c} · ${OPERATORS[p.o ?? 'o'].name}`,
+        kind: `${CATEGORY_LABELS[p.c] ?? p.c} · ${OPERATORS[p.o].name}`,
         rooms: g.units.length,
         from: prices.length ? Math.min(...prices) : null,
         station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${p.st[0][1]} min walk` : ''}` : '',
@@ -58,10 +58,10 @@ function popupHtml(f: MapGeoJSONFeature) {
     <div class="body">
       <p class="text-xs text-muted-foreground">${esc(p.kind)}</p>
       <h3 class="font-semibold leading-snug">${esc(p.name)}</h3>
-      <p class="text-sm">${rooms} matching room${rooms === 1 ? '' : 's'}${p.from != null && p.from !== '' ? ` · from <strong>${yen(Number(p.from))}</strong>` : ''}</p>
+      <p class="text-sm">${plural(rooms, 'matching room')}${p.from != null && p.from !== '' ? ` · from <strong>${yen(Number(p.from))}</strong>` : ''}</p>
       ${p.station ? `<p class="text-xs text-muted-foreground">${esc(p.station)}</p>` : ''}
       <a class="btn w-full" data-size="sm" href="${esc(p.href)}">View building →</a>
-      <a class="btn w-full" data-size="sm" data-variant="outline" href="${esc(p.maps)}" target="_blank" rel="noopener">Show on Google Maps${EXT_ICON}</a>
+      <a class="btn w-full" data-size="sm" data-variant="outline" href="${esc(p.maps)}" target="_blank" rel="noopener">Show on Google Maps${icon('ext', 12, 'ext-icon')}</a>
     </div>
   </div>`;
 }
@@ -129,7 +129,7 @@ function addLayers(map: MapLibre, data: FeatureCollection) {
     source: SOURCE,
     filter: ['!', ['has', 'point_count']],
     paint: {
-      'circle-color': ['match', ['get', 'op'], 'x', colours.x, 'l', colours.l, colours.o],
+      'circle-color': ['match', ['get', 'op'], 'x', colours.x, colours.o],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 9],
       'circle-stroke-width': 2,
       'circle-stroke-color': t === 'dark' ? '#0a0a0a' : '#ffffff',

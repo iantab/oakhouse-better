@@ -11,7 +11,7 @@ interface Props {
 const SITE_NAME = 'Heya Search';
 const {
   title,
-  description = "Search every Oakhouse and Xross House share house and social residence, and furnished and monthly apartments from LIFULL HOME'S, by area, train line or commute.",
+  description = 'Search every Oakhouse and Xross House share house, social residence and furnished apartment by area or train line.',
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const { meta } = getData();
@@ -51,7 +51,6 @@ const updated = meta.updated
         <nav class="site-nav flex gap-1" aria-label="Main">
           <a class="btn" data-variant="ghost" data-size="sm" href={`${base}search/area/`}>By area</a>
           <a class="btn" data-variant="ghost" data-size="sm" href={`${base}search/line/`}>By line &amp; station</a>
-          <a class="btn" data-variant="ghost" data-size="sm" href={`${base}search/commute/`}>By commute</a>
           <a class="btn" data-variant="ghost" data-size="sm" href={`${base}results/`}>All listings</a>
           <a class="btn" data-variant="ghost" data-size="sm" href={`${base}map/`}>Map</a>
         </nav>
@@ -67,8 +66,8 @@ const updated = meta.updated
     <footer class="mt-16 border-t">
       <div class="wrap space-y-1 py-8 text-sm text-muted-foreground">
         <p>
-          An unofficial search for listings from <a class="link" href={OPERATORS.o.url}>{OPERATORS.o.site}</a>,{' '}
-          <a class="link" href={OPERATORS.x.url}>{OPERATORS.x.site}</a> and <a class="link" href={OPERATORS.l.url}>{OPERATORS.l.site}</a>. Each room links to its page on the operator's site, where
+          An unofficial search for listings from <a class="link" href={OPERATORS.o.url}>{OPERATORS.o.site}</a> and{' '}
+          <a class="link" href={OPERATORS.x.url}>{OPERATORS.x.site}</a>. Each room links to its page on the operator's site, where
           you'll find photos and full details. Prices and vacancies change; always confirm there before applying.
         </p>
         <p>

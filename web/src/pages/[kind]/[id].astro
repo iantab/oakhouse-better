@@ -5,6 +5,8 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
 import { CATEGORY_LABELS, OPERATORS } from '../../lib/filter';
+import { plural, yen } from '../../lib/format';
+import { icon } from '../../lib/icons';
 import type { Building, BuildingRoom } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -26,13 +28,10 @@ const lineList = (ids: string[]) => {
 };
 
 const op = OPERATORS[b.o];
-const per30 = b.o === 'l';
-const period = per30 ? '30 days' : 'month';
-const yen = (n: number | null | undefined) => (n == null ? '—' : `¥${n.toLocaleString('en-US')}`);
 const STATUS = { available: 'Available', soon: 'Soon', full: 'Full' } as const;
 const STRUCTURE = { wood: 'Wood', steel: 'Steel frame', rc: 'Reinforced concrete' } as const;
 
-const rooms = b.rooms ?? []; // stale data from before zero-room buildings were skipped can lack the key
+const rooms = b.rooms;
 const open = rooms.filter((r) => r.status !== 'full');
 const prices = (open.length ? open : rooms).map((r) => r.total ?? r.rent).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
@@ -43,10 +42,7 @@ const hasSize = rooms.some((r) => r.size != null);
 const mapsUrl = b.lat != null ? `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}` : null;
 const embedUrl = b.lat != null ? `https://maps.google.com/maps?q=${b.lat},${b.lng}&z=16&output=embed&hl=en` : null;
 
-// Keys that only make sense as a search filter, not as a fact chip (the "Pay upfront only" badge covers this one)
-const FILTER_ONLY = new Set(['pay_monthly']);
-const chips = (keys?: string[]) => (keys ?? []).filter((k) => !FILTER_ONLY.has(k));
-const shared = chips(b.amenities);
+const shared = b.amenities ?? [];
 const amenityGroups = [
   { title: 'Building', keys: shared.filter((k) => amenityGroup[k] === 'building') },
   { title: 'Contract', keys: shared.filter((k) => amenityGroup[k] === 'contract') },
@@ -65,11 +61,8 @@ const crumbs = (b.area ?? [])
   .map((slug, i, path) => ({ label: areaNames[i] ?? slug, href: `${base}results/?area=${path.slice(0, i + 1).join('/')}` }))
   .filter((c, i, all) => i === 0 || c.label !== all[i - 1].label);
 
-// LIFULL's stay-length plans are often identical; only show the table when staying longer changes something
-const plansDiffer = (r: BuildingRoom) => new Set((r.plans ?? []).map(([, d, c]) => `${d}/${c}`)).size > 1;
-const roomDetails = (r: BuildingRoom) =>
-  Boolean(chips(r.am).length || r.fees?.length || plansDiffer(r) || r.beds?.length || r.plan || r.occ);
-const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ?? b.prefecture ?? 'Japan'}: ${rooms.length} room${rooms.length === 1 ? '' : 's'}${from != null ? `, from ${yen(from)} per ${period}` : ''}.`;
+const roomDetails = (r: BuildingRoom) => Boolean(r.am?.length || r.fees?.length || r.plan || r.occ || r.fee != null);
+const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ?? b.prefecture ?? 'Japan'}: ${plural(rooms.length, 'room')}${from != null ? `, from ${yen(from)} per month` : ''}.`;
 ---
 
 <Base title={b.name} description={description}>
@@ -81,7 +74,6 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
         <header>
           <p class="kind">{CATEGORY_LABELS[b.category] ?? b.category} · {op.name}{b.ward ? ` · ${b.ward}` : ''}</p>
           <h1>{b.name}</h1>
-          {b.name_ja && <p class="text-base text-muted-foreground" lang="ja">{b.name_ja}</p>}
           {
             (b.address || b.address_ja) && (
               <p class="mt-1 text-sm text-muted-foreground">
@@ -99,9 +91,9 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
         <section class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p class="text-sm text-muted-foreground">{open.length ? 'Available rooms from' : 'Rooms from'}</p>
-            <p class="text-3xl font-semibold tabular-nums">{yen(from)}<span class="text-base font-normal text-muted-foreground"> / {period}</span></p>
+            <p class="text-3xl font-semibold tabular-nums">{yen(from)}<span class="text-base font-normal text-muted-foreground"> / month</span></p>
             <p class="text-sm text-muted-foreground">
-              {rooms.length} room{rooms.length === 1 ? '' : 's'} · {open.length} available or soon
+              {plural(rooms.length, 'room')} · {open.length} available or soon
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -109,7 +101,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
               b.ext && (
                 <a class="btn" href={b.ext} target="_blank" rel="noopener">
                   View on {op.site}
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+                  <Fragment set:html={icon('ext', 14)} />
                 </a>
               )
             }
@@ -117,7 +109,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
               mapsUrl && (
                 <a class="btn" data-variant="outline" href={mapsUrl} target="_blank" rel="noopener">
                   Open in Google Maps
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+                  <Fragment set:html={icon('ext', 14)} />
                 </a>
               )
             }
@@ -130,7 +122,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
           <div>
             <h2>Rooms</h2>
             <p>
-              Each room opens on {op.site}, with photos and full details.{per30 && ' Prices are for 30 days, including utilities.'}
+              Each room opens on {op.site}, with photos and full details.
             </p>
           </div>
           {
@@ -148,7 +140,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
                 <tr>
                   <th>Status</th>
                   <th>Room</th>
-                  <th class="num">{per30 ? '30 days' : 'Monthly'}</th>
+                  <th class="num">Monthly</th>
                   {hasSize && <th class="num">Size</th>}
                   {hasFloor && <th class="num">Floor</th>}
                   <th class="opt">Type</th>
@@ -165,10 +157,9 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
                       <td>
                         <a class="unit-link" href={r.url} target="_blank" rel="noopener">
                           {r.number}
-                          <svg class="ext-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+                          <Fragment set:html={icon('ext', 12, 'ext-icon')} />
                         </a>
                         {r.gender && <div class="mt-1"><span class={`badge gender-${r.gender}`}>{r.gender === 'women' ? 'Women only' : 'Men only'}</span></div>}
-                        {r.pu && <div class="mt-1"><span class="badge pay-upfront">Pay upfront only</span></div>}
                       </td>
                       <td class="num">
                         <strong>{yen(r.total ?? r.rent)}</strong>
@@ -186,28 +177,17 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
                           <details>
                             <summary>Room details</summary>
                             <div class="room-detail">
-                              {(r.plan || r.occ || r.beds?.length || r.fee != null) && (
+                              {(r.plan || r.occ || r.fee != null) && (
                                 <dl class="facts">
                                   {r.plan && (<><dt>Floor plan</dt><dd>{r.plan}</dd></>)}
                                   {r.occ && (<><dt>Max occupancy</dt><dd>{r.occ} {r.occ === 1 ? 'person' : 'people'}</dd></>)}
-                                  {!!r.beds?.length && (<><dt>Beds</dt><dd>{r.beds.join(', ')}</dd></>)}
-                                  {r.fee != null && (<><dt>{per30 ? 'Initial cost' : 'Contract fee'}</dt><dd>{yen(r.fee)}{per30 && ' (cleaning etc., on top of the first 30 days)'}</dd></>)}
+                                  {r.fee != null && (<><dt>Contract fee</dt><dd>{yen(r.fee)}</dd></>)}
                                 </dl>
                               )}
-                              {chips(r.am).length > 0 && (
+                              {!!r.am?.length && (
                                 <ul class="chips">
-                                  {chips(r.am).map((k) => <li><span class="badge" data-variant="secondary">{amenityLabel[k] ?? k}</span></li>)}
+                                  {r.am.map((k) => <li><span class="badge" data-variant="secondary">{amenityLabel[k] ?? k}</span></li>)}
                                 </ul>
-                              )}
-                              {plansDiffer(r) && (
-                                <table class="table plans">
-                                  <thead><tr><th>Stay</th><th class="num">Discount</th><th class="num">Cleaning fee</th></tr></thead>
-                                  <tbody>
-                                    {r.plans!.map(([stay, discount, cleaning]) => (
-                                      <tr><td>{stay}</td><td class="num">{discount ? `−${yen(discount)} / day` : '—'}</td><td class="num">{yen(cleaning)}</td></tr>
-                                    ))}
-                                  </tbody>
-                                </table>
                               )}
                               {!!r.fees?.length && (
                                 <dl class="facts">

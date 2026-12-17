@@ -1,12 +1,11 @@
-"""Scrape Oakhouse, Xross House and LIFULL HOME'S Monthly and write the site's data files.
+"""Scrape Oakhouse and Xross House and write the site's data files.
 
     python build.py                 # full run: fetch, then process
     python build.py fetch           # download only: both sites' pages into scraper/.cache + a manifest
-    python build.py process         # parse the manifest's cached pages → geocode → stations → amenities → write
+    python build.py process         # parse the manifest's cached pages -> geocode -> stations -> amenities -> write
     python build.py --limit 20      # quick local run on the first 20 listings of each operator
     python build.py --offline       # same as `process` (re-parse after changing parse.py / xross.py)
     python build.py --no-xross      # skip Xross House
-    python build.py --no-lifull     # skip LIFULL HOME'S Monthly
 
 CI runs the two stages as separate workflow steps ("Scrape listings", "Parse & enrich").
 
@@ -39,7 +38,6 @@ from datetime import datetime, timezone
 from typing import Any, Iterator
 
 import amenities as am
-import lifull
 import xross
 from common import CACHE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
 from fetch import cache_path, fetch_all
@@ -48,7 +46,7 @@ from parse import parse_listing
 from sitemap import listing_ids
 
 LAST_GOOD = CACHE_DIR / "last-good.json"
-OPERATORS = ("oakhouse", "xross", "lifull")
+OPERATORS = ("oakhouse", "xross")
 MANIFEST = CACHE_DIR / "manifest.json"  # what the fetch stage downloaded; the process stage reads only these
 WALK_M_PER_MIN = 80      # Japanese real-estate standard (不動産の表示に関する公正競争規約)
 DETOUR = 1.25            # straight line → street distance
@@ -131,11 +129,7 @@ def _counts(props: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def _sanity_check(operator: str, props: list[dict[str, Any]], max_drop: float) -> None:
-    last = read_json(LAST_GOOD)
-    if not last:
-        return
-    # Runs before Xross was added stored Oakhouse's counts at the top level
-    before = last.get("operators", {}).get(operator) or (last if operator == "oakhouse" else None)
+    before = (read_json(LAST_GOOD) or {}).get("operators", {}).get(operator)
     if not before:
         return
     for label, now in _counts(props).items():
@@ -188,14 +182,10 @@ def _clip(text: Any, n: int = 120) -> str:
 
 def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) -> dict[str, Any]:
     """One building page's data: facts only (see the module docstring). Building-wide amenities are listed once;
-    each room keeps its room-level ones plus any it doesn't share with the building (women only, pay monthly…)."""
+    each room keeps its room-level ones plus any it doesn't share with the building (women only…)."""
     op = p["operator"]
     built = am.built_year(p, year_now)
-    if op == "lifull":
-        facts = [["Structure", p["building"].get("Building outline", "").split(" Year Built")[0]],
-                 ["Lease type", next((r["contract_form"] for r in p["rooms"] if r.get("contract_form")), None)]]
-    else:
-        facts = [[FACT_LABELS.get(k, k), p["building"][k]] for k in FACT_FIELDS[op] if p["building"].get(k)]
+    facts = [[FACT_LABELS.get(k, k), p["building"][k]] for k in FACT_FIELDS[op] if p["building"].get(k)]
     if op == "xross":  # promotions: conditions ("No security deposit") vs offers
         terms = [t["label"] for t in p["terms"] if t["label"] not in p["discounts"]]
     else:
@@ -214,16 +204,14 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
             "am": [k for k in keys if groups.get(k) == "room" or k not in p["amenities"]],
             "url": unit_url(p, r),
             "fees": [[_clip(k, 40), _clip(v, 80)] for k, v in (r.get("fees") or {}).items() if v] or None,
-            "plans": r.get("plans") or None, "beds": r.get("beds") or None,
-            "pu": 1 if r.get("upfront_only") else None,
         }.items() if v not in (None, [], "")})
     return {k: v for k, v in {
         "id": p["id"], "o": op[0], "kind": p["kind"], "category": p["category"], "name": p["name"],
-        "name_ja": p.get("name_ja"), "address": p.get("address"), "address_ja": p.get("address_ja"),
+        "address": p.get("address"), "address_ja": p.get("address_ja"),
         "postcode": p.get("postcode") or (p.get("geo") or {}).get("postcode"),
         "prefecture": p["prefecture"], "region": p["region"], "ward": p["ward"], "area": p["area_path"],
         "lat": p["lat"], "lng": p["lng"],
-        "ext": p["url"] if op == "oakhouse" else None,  # Xross and LIFULL rooms each have their own page
+        "ext": p["url"] if op == "oakhouse" else None,  # Xross rooms each have their own page
         "stations": stations, "structure": p["structure"], "built": built,
         "facts": [[k, _clip(v)] for k, v in facts if v], "terms": [_clip(t, 80) for t in terms],
         "discounts": [_clip(d, 80) for d in p["discounts"]],
@@ -251,10 +239,8 @@ def fetch_stage(args: argparse.Namespace) -> None:
     with step("fetch"):
         # Xross runs alongside Oakhouse (different hosts, so neither slows the other); its room lists are
         # capped at 30/min, so it takes about an hour, longer than Oakhouse's whole crawl.
-        # LIFULL is a JSON API (~2 min) on yet another host, so it runs alongside both.
-        pool = ThreadPoolExecutor(max_workers=2)
+        pool = ThreadPoolExecutor(max_workers=1)
         xross_job = None if args.no_xross else pool.submit(xross.fetch, args)
-        lifull_job = None if args.no_lifull else pool.submit(lifull.fetch, args)
 
         client = PoliteClient(delay=args.delay)
         ids = listing_ids(client)
@@ -266,24 +252,20 @@ def fetch_stage(args: argparse.Namespace) -> None:
         log.info("oakhouse: fetched %d listings", len(oakhouse))
 
         xross_entries = xross_job.result() if xross_job is not None else None  # re-raises if Xross failed
-        lifull_entries = lifull_job.result() if lifull_job is not None else None
         pool.shutdown()
         write_json(MANIFEST, {
             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "limited": bool(args.limit),
             "oakhouse": oakhouse,
             "xross": [list(e) for e in xross_entries] if xross_entries is not None else None,
-            "lifull": lifull_entries,
         }, pretty=True)
-        log.info("manifest: oakhouse %d, xross %s, lifull %s pages", len(oakhouse),
-                 len(xross_entries) if xross_entries is not None else "skipped",
-                 len(lifull_entries) if lifull_entries is not None else "skipped")
+        log.info("manifest: oakhouse %d, xross %s pages", len(oakhouse),
+                 len(xross_entries) if xross_entries is not None else "skipped")
 
 
 def _label_source(group: str) -> str:
-    """Unmapped-facility groups are "xross/…" or "lifull/…"; anything else ("shared/room"…) is Oakhouse's."""
-    head = group.split("/", 1)[0]
-    return head if head in ("xross", "lifull") else "oakhouse"
+    """Unmapped-facility groups are "xross/…"; anything else ("shared/room"…) is Oakhouse's."""
+    return "xross" if group.startswith("xross/") else "oakhouse"
 
 
 def _summary(operator: str, props: list[dict[str, Any]]) -> None:
@@ -335,18 +317,11 @@ def process_stage(args: argparse.Namespace) -> None:
                 xentries = [(xid, path) for xid, path in manifest["xross"]]
                 xprops = xross.process(xentries[: args.limit] if args.limit else xentries)
 
-        lprops: list[dict[str, Any]] = []
-        if manifest.get("lifull") is not None and not args.no_lifull:
-            with step("parse lifull"):
-                lprops = lifull.process(manifest["lifull"])
-
         if not limited:
             _sanity_check("oakhouse", props, args.max_drop)
             if manifest.get("xross") is not None:
                 _sanity_check("xross", xprops, args.max_drop)
-            if manifest.get("lifull") is not None:
-                _sanity_check("lifull", lprops, args.max_drop)
-        props += xprops + lprops
+        props += xprops
         n_units = sum(len(p["rooms"]) for p in props)
         write_json(CACHE_DIR / "coords.json", [[p["lat"], p["lng"]] for p in props if p["lat"] is not None])
 
@@ -363,8 +338,6 @@ def process_stage(args: argparse.Namespace) -> None:
                 if p["geo"] and not p["ward"]:
                     p["ward"] = p["geo"].get("ward")
                 p["stations"] = nearest_stations(p, stations, grid) if stations else []
-                if p["operator"] == "lifull":
-                    p["name"] = lifull.english_name(p)  # needs the stations
             geocoder.save()
 
         # 3. Amenities + compact search index
@@ -376,8 +349,7 @@ def process_stage(args: argparse.Namespace) -> None:
             year_now = datetime.now(timezone.utc).year
             for p in props:
                 op = p["operator"]
-                building, contract = (am.xross_property_amenities(p) if op == "xross" else
-                                      am.lifull_property_amenities(p) if op == "lifull" else am.property_amenities(p))
+                building, contract = am.xross_property_amenities(p) if op == "xross" else am.property_amenities(p)
                 unit_counts[p["id"]] = len(p["rooms"])
                 p["amenities"] = sorted(building | contract)
                 p["structure"] = am.structure(p)
@@ -386,16 +358,14 @@ def process_stage(args: argparse.Namespace) -> None:
                 index_props.append({
                     "id": p["id"], "o": p["operator"][0], "k": p["kind"][0], "c": p["category"], "n": p["name"],
                     "a": p["area_path"], "w": p["ward"], "lat": p["lat"], "lng": p["lng"],
-                    **({"h": p["url"]} if op == "oakhouse" else {}),  # Xross/LIFULL rooms each have their own page
+                    **({"h": p["url"]} if op == "oakhouse" else {}),  # Xross rooms each have their own page
                     "b": p["structure"], "y": am.built_year(p, year_now),
-                    **({"nj": p["name_ja"]} if p.get("name_ja") else {}),
                     # nearest stations: [station name, walk minutes, [line ids], [osm node ids]]
                     "st": [[s["name"], s["walk_min"], s["lines"], s["ids"]] for s in p["stations"]]
                           or [[name, walk, [], []] for name, walk in _dedupe_stations(p["operator_stations"])],
                 })
                 for r in p["rooms"]:
                     keys = (am.xross_unit_amenities(r, building, contract) if op == "xross" else
-                            am.lifull_unit_amenities(r, building, contract) if op == "lifull" else
                             am.unit_amenities(p, r, building, contract))
                     r["amenities"] = sorted(keys)
                     r["floor"] = am.floor_number(r)
@@ -404,7 +374,6 @@ def process_stage(args: argparse.Namespace) -> None:
                         "d": r["available_from"], "r": r["rent"], "t": r["monthly_total"],
                         "sz": r["size_m2"], "f": r["floor"], "rt": r["room_type"], "rc": room_class(r["room_type"]),
                         "am": sorted(amenity_index[k] for k in keys), "l": unit_url(p, r),
-                        **({"pu": 1} if r.get("upfront_only") else {}),  # LIFULL: must pay the whole stay upfront
                     })
             for operator in OPERATORS:
                 _summary(operator, [p for p in props if p["operator"] == operator])
@@ -425,9 +394,6 @@ def process_stage(args: argparse.Namespace) -> None:
 
         # 4. Write
         with step("write data files"):
-            # Older runs wrote the full listing details (descriptions, photo URLs); never publish a stale copy
-            for stale in (WEB_DATA / "properties.json", WEB_PUBLIC_DATA / "properties.json"):
-                stale.unlink(missing_ok=True)
             write_json(WEB_DATA / "areas.json", _areas(props, unit_counts))
             write_json(WEB_DATA / "codes.json", codes, pretty=True)
             write_json(WEB_DATA / "amenities.json", {"groups": am.GROUPS, "items": am.catalog()}, pretty=True)
@@ -457,8 +423,6 @@ def main() -> None:
     ap.add_argument("--no-xross", action="store_true", help="skip Xross House")
     ap.add_argument("--xross-delay", type=float, default=2.0, help="seconds between x-house.co.jp detail requests, per worker")
     ap.add_argument("--xross-workers", type=int, default=1, help="Xross detail-page fetchers; keep the total near 1 req/s or the site blocks us (room lists are capped at 30/min regardless)")
-    ap.add_argument("--no-lifull", action="store_true", help="skip LIFULL HOME'S Monthly")
-    ap.add_argument("--lifull-delay", type=float, default=1.5, help="seconds between api.monthly-homes.jp requests")
     ap.add_argument("--xross-max-age-d", type=float, default=7, help="refetch Xross detail pages after this many days")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()

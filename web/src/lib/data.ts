@@ -3,8 +3,7 @@
 // run `npm run data:pull` or the scraper to get real listings.
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SearchIndex } from './filter';
-import type { AreaNode, Amenity, Building, Line, Meta, Station } from './types';
+import type { AreaNode, Amenity, Building, Line, Meta, SearchIndex, Station } from './types';
 
 const DATA_DIR = join(process.cwd(), 'src', 'data');
 /** The browser's search index; the line picker reads it at build time too. */

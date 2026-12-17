@@ -1,17 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getData } from '../lib/data';
+import { num } from '../lib/format';
 
 const base = import.meta.env.BASE_URL;
 const { meta, areas } = getData();
-const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 
 <Base>
   <section class="max-w-2xl pt-6 pb-2">
     <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Find a furnished room in Japan</h1>
     <p class="mt-4 text-lg text-muted-foreground">
-      Share houses, social residences and furnished apartments from Oakhouse and Xross House, plus monthly apartments across Japan from LIFULL HOME'S, in one search:
+      Share houses, social residences and furnished apartments from Oakhouse and Xross House in one search:
       pick where you want to live, then narrow it down by price, room and building.
     </p>
   </section>
@@ -55,7 +55,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
       <div class="card" data-size="sm">
         <header>
           <p>{label}</p>
-          <h2 class="text-2xl! font-semibold tabular-nums">{fmt(n as number)}</h2>
+          <h2 class="text-2xl! font-semibold tabular-nums">{num(n as number)}</h2>
         </header>
       </div>
     ))}
@@ -73,7 +73,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
             {areas.map((a) => (
               <li>
                 <a class="badge" data-variant="outline" href={`${base}conditions/?area=${a.slug}`}>
-                  {a.name} <span class="text-muted-foreground tabular-nums">{fmt(a.units)}</span>
+                  {a.name} <span class="text-muted-foreground tabular-nums">{num(a.units)}</span>
                 </a>
               </li>
             ))}

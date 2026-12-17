@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import ConditionsFields from '../components/ConditionsFields.astro';
 ---
 
-<Base title="Map" description="Every Oakhouse, Xross House and LIFULL HOME'S Monthly listing on a map of Japan, with the same filters as search.">
+<Base title="Map" description="Every Oakhouse and Xross House listing on a map of Japan, with the same filters as search.">
   <div class="map-layout">
     <aside id="filters">
       <form class="card" data-size="sm" id="filter-form">
@@ -31,7 +31,6 @@ import ConditionsFields from '../components/ConditionsFields.astro';
         <div class="flex items-center gap-2">
           <span class="legend"><span class="dot dot-o"></span>Oakhouse</span>
           <span class="legend"><span class="dot dot-x"></span>Xross House</span>
-          <span class="legend"><span class="dot dot-l"></span>LIFULL HOME'S Monthly</span>
           <button class="btn filter-toggle" data-variant="outline" data-size="sm" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
         </div>
       </div>
@@ -41,36 +40,29 @@ import ConditionsFields from '../components/ConditionsFields.astro';
 </Base>
 
 <script>
-  import { formToParams, keepOneChecked, syncFormFromUrl } from '../lib/form';
+  import { formToParams, setupFilterForm, syncFormFromUrl } from '../lib/form';
   import { loadIndex, parseQuery, search } from '../lib/filter';
+  import { showFacets } from '../lib/facets';
+  import { plural } from '../lib/format';
   import { createMap } from '../lib/map';
-  import { markDeadOptions } from '../lib/dead-options';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
   const count = document.getElementById('count')!;
-  keepOneChecked(form, 'avail');
-
-  const toggle = document.getElementById('filter-toggle')!;
-  toggle.addEventListener('click', () => {
-    const open = document.getElementById('filters')!.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', String(open));
-  });
+  const initial = new URLSearchParams(location.search);
+  setupFilterForm(form, initial);
 
   const map = createMap(document.getElementById('map')!, base);
   const indexP = loadIndex(base);
 
-  let deadTimer: ReturnType<typeof setTimeout> | undefined;
   async function update(params: URLSearchParams) {
     try {
       const index = await indexP;
-      const { groups, unitCount } = search(index, parseQuery(params));
+      const q = parseQuery(params);
+      const { groups, unitCount } = search(index, q);
       map.setGroups(groups);
-      const n = (x: number) => x.toLocaleString('en-US');
-      count.textContent = `${n(unitCount)} room${unitCount === 1 ? '' : 's'} in ${n(groups.length)} building${groups.length === 1 ? '' : 's'}`;
-      // Grey out options that would leave 0 rooms; after the map updates, skipping passes a newer change replaces
-      clearTimeout(deadTimer);
-      deadTimer = setTimeout(() => markDeadOptions(form, index), 0);
+      count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
+      showFacets(form, index, q);
     } catch (err) {
       count.textContent = 'Could not load listings';
       console.error(err);
@@ -91,7 +83,5 @@ import ConditionsFields from '../components/ConditionsFields.astro';
     fromForm();
   }));
 
-  const initial = new URLSearchParams(location.search);
-  syncFormFromUrl(form, initial);
   update(initial);
 </script>

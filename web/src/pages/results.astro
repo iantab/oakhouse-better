@@ -46,7 +46,6 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
           <button class="btn filter-toggle" data-variant="outline" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
           <label class="label" for="sort">Sort</label>
           <select class="select" id="sort">
-            <option value="commute" hidden>Shortest commute</option>
             <option value="price">Lowest price</option>
             <option value="walk">Shortest walk</option>
             <option value="available">Available soonest</option>
@@ -56,22 +55,20 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
       </div>
       <div class="flex flex-col gap-4" id="results" data-amenities={JSON.stringify(amenityLabels)}></div>
       <nav class="mt-6 flex justify-center" aria-label="Pages"><div class="button-group" id="pager"></div></nav>
-      <div class="alert mt-6" id="commute-note" hidden>
-        <section>Commute times are estimated from map data, not timetables, and don't include waiting for the first train.</section>
-      </div>
     </section>
   </div>
 </Base>
 
 <script>
-  import { describeLocation, formToParams, keepOneChecked, pickerUrl, syncFormFromUrl } from '../lib/form';
-  import { CATEGORY_LABELS, defaultSort, esc, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, search, yen, type Group, type IndexUnit } from '../lib/filter';
-  import { markDeadOptions } from '../lib/dead-options';
-  import { commuteFor, transfersLabel, type CommuteContext } from '../lib/commute';
+  import { describeLocation, formToParams, pickerUrl, setupFilterForm, syncFormFromUrl } from '../lib/form';
+  import { CATEGORY_LABELS, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
+  import { showFacets } from '../lib/facets';
+  import { esc, plural, yen } from '../lib/format';
+  import { icon } from '../lib/icons';
+  import type { IndexUnit, SearchIndex } from '../lib/types';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
-  keepOneChecked(form, 'avail');
   const results = document.getElementById('results')!;
   const pager = document.getElementById('pager')!;
   const sortSel = document.getElementById('sort') as HTMLSelectElement;
@@ -79,36 +76,22 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   const amenityLabels: Record<string, string> = JSON.parse(results.dataset.amenities ?? '{}');
   const STATUS = { a: ['available', 'Available'], s: ['soon', 'Soon'], f: ['full', 'Full'] } as const;
   const UNITS_SHOWN = 5;
-  const TRAIN_ICON =
-    '<svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4"/></svg>';
-  const CLOCK_ICON =
-    '<svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  const EXT_ICON =
-    '<svg class="ext-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
-  const PIN_ICON =
-    '<svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+  const EXT_ICON = icon('ext', 12, 'ext-icon');
   /** Rooms open on the operator's own site (we only show facts, never their photos or text). */
   const ext = (href: string, html: string, cls = '') =>
     `<a ${cls ? `class="${cls}" ` : ''}href="${esc(href)}" target="_blank" rel="noopener">${html}${EXT_ICON}</a>`;
-  const SEARCH_ICON =
-    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
-  let dest = '';
   let genderIdx = { w: -1, m: -1 }; // positions of women_only / men_only in the index's amenity list
 
-  const toggle = document.getElementById('filter-toggle')!;
-  toggle.addEventListener('click', () => {
-    const open = document.getElementById('filters')!.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', String(open));
-  });
+  const closeFilters = setupFilterForm(form, new URLSearchParams(location.search));
 
-  function unitRow(u: IndexUnit, extra: boolean, per30: boolean) {
+  function unitRow(u: IndexUnit, extra: boolean) {
     const [cls, label] = STATUS[u.s];
     const when = u.s === 's' && u.d ? `<div class="text-xs whitespace-nowrap text-muted-foreground">from ${esc(u.d)}</div>` : '';
     const gender = u.am.includes(genderIdx.w) ? ['women', 'Women only'] : u.am.includes(genderIdx.m) ? ['men', 'Men only'] : null;
     return `<tr class="${u.s === 'f' ? 'is-full' : ''}"${extra ? ' data-extra hidden' : ''}>
       <td><span class="badge status-${cls}">${label}</span>${when}</td>
-      <td>${ext(u.l, esc(u.n), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}${u.pu ? '<div class="mt-1"><span class="badge pay-upfront">Pay upfront only</span></div>' : ''}</td>
-      <td class="num"><strong>${yen(u.t ?? u.r)}</strong>${per30 ? '<div class="text-xs text-muted-foreground">per 30 days</div>' : u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
+      <td>${ext(u.l, esc(u.n), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}</td>
+      <td class="num"><strong>${yen(price(u))}</strong>${u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
       <td class="num">${u.sz != null ? `${u.sz}㎡` : '—'}</td>
       <td class="num">${u.f != null ? `${u.f}F` : '—'}</td>
       <td class="opt">${esc(u.rt ?? '')}</td>
@@ -117,7 +100,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
   function card(g: Group) {
     const p = g.prop;
-    const op = OPERATORS[p.o ?? 'o'];
+    const op = OPERATORS[p.o];
     const page = `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/`;
     const maps = p.lat != null && p.lng != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null;
     const st = p.st.slice(0, 3).map(([name, walk]) => `${esc(name)}${walk != null ? ` ${walk} min` : ''}`).join(' · ');
@@ -126,20 +109,20 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
       <header>
           <p class="kind">${esc(CATEGORY_LABELS[p.c] ?? p.c)} · ${op.name}${p.w ? ` · ${esc(p.w)}` : ''}</p>
           <h3><a href="${page}">${esc(p.n)}</a></h3>
-          ${p.nj ? `<p class="name-ja" lang="ja">${esc(p.nj)}</p>` : ''}
-          ${st ? `<p class="meta">${TRAIN_ICON}<span>${st}</span></p>` : ''}
-          <p class="links">${p.h ? ext(p.h, `View on ${op.site}`, 'link') : ''}${maps ? ` ${ext(maps, `${PIN_ICON}Show on Google Maps`, 'link')}` : ''}</p>
-          ${g.commute ? `<p class="meta text-foreground">${CLOCK_ICON}<span><strong>≈ ${g.commute.min} min*</strong> to ${esc(dest)} from ${esc(g.commute.station)} · ${transfersLabel(g.commute.transfers)} · +${g.commute.walk} min walk</span></p>` : ''}
+          ${st ? `<p class="meta">${icon('train', 14, 'meta-icon')}<span>${st}</span></p>` : ''}
+          <p class="links">${p.h ? ext(p.h, `View on ${op.site}`, 'link') : ''}${maps ? ` ${ext(maps, `${icon('pin', 14, 'meta-icon')}Show on Google Maps`, 'link')}` : ''}</p>
         </header>
         <section>
           <div class="table-container"><table class="table">
             <thead><tr><th>Status</th><th>Room</th><th class="num">Monthly</th><th class="num">Size</th><th class="num">Floor</th><th class="opt">Type</th></tr></thead>
-            <tbody>${g.units.map((u, i) => unitRow(u, i >= UNITS_SHOWN, p.o === 'l')).join('')}</tbody>
+            <tbody>${g.units.map((u, i) => unitRow(u, i >= UNITS_SHOWN)).join('')}</tbody>
           </table></div>
         </section>
-        ${more > 0 ? `<footer><button class="btn" data-variant="link" data-size="sm" type="button" data-more="${more}" aria-expanded="false">+ ${more} more matching room${more > 1 ? 's' : ''}</button></footer>` : ''}
+        ${more > 0 ? `<footer><button class="btn" data-variant="link" data-size="sm" type="button" data-more="${more}" aria-expanded="false">${moreLabel(more)}</button></footer>` : ''}
     </article>`;
   }
+
+  const moreLabel = (n: number) => `+ ${plural(n, 'more matching room')}`;
 
   // "Available & soon", "Available, soon & full", "Full only"…
   function availLabel(avail: string[]) {
@@ -148,30 +131,25 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  function render(params: URLSearchParams, index: Awaited<ReturnType<typeof loadIndex>>, commute: CommuteContext | null) {
+  function render(params: URLSearchParams, index: SearchIndex) {
     const q = parseQuery(params);
-    const { groups, unitCount } = search(index, q, commute?.times);
-    dest = commute?.dest ?? '';
+    const { groups, unitCount } = search(index, q);
     genderIdx = { w: index.amenities.indexOf('women_only'), m: index.amenities.indexOf('men_only') };
-    document.getElementById('location')!.textContent = describeLocation(params, { lines, dest: commute?.dest });
-    document.getElementById('commute-note')!.hidden = !commute;
     const pages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
     const page = Math.min(q.page, pages);
     const slice = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    document.getElementById('headline')!.textContent =
-      `${unitCount.toLocaleString('en-US')} room${unitCount === 1 ? '' : 's'} in ${groups.length.toLocaleString('en-US')} propert${groups.length === 1 ? 'y' : 'ies'}`;
-    const chips = q.am.map((k) => amenityLabels[k] ?? k);
+    document.getElementById('headline')!.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'property', 'properties')}`;
     document.getElementById('subline')!.textContent = [
       availLabel(q.avail),
       ...(q.rmax ? [`up to ${yen(q.rmax)}`] : []),
       ...(q.walk ? [`≤ ${q.walk} min walk`] : []),
-      ...chips,
+      ...q.am.map((k) => amenityLabels[k] ?? k),
     ].join(' · ');
 
     results.innerHTML = slice.length
       ? slice.map(card).join('')
-      : `<section class="empty border"><header><figure>${SEARCH_ICON}</figure><h3>No rooms match</h3><p>Try widening the price range, removing a few must-haves, or ticking <strong>Full</strong> under Availability.</p></header></section>`;
+      : `<section class="empty border"><header><figure>${icon('search', 24)}</figure><h3>No rooms match</h3><p>Try widening the price range, removing a few must-haves, or ticking <strong>Full</strong> under Availability.</p></header></section>`;
 
     pager.innerHTML =
       pages > 1
@@ -180,29 +158,28 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
             .map((n, i, arr) => `${i > 0 && n - arr[i - 1] > 1 ? '<button class="btn" data-variant="outline" disabled>…</button>' : ''}<button class="btn" data-variant="${n === page ? 'primary' : 'outline'}" data-page="${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`)
             .join('')
         : '';
+    showFacets(form, index, q);
   }
 
-  function sync(params: URLSearchParams) {
-    syncFormFromUrl(form, params);
-    (sortSel.querySelector('option[value="commute"]') as HTMLOptionElement).hidden = !params.has('to');
+  /** Point the location and breadcrumb links at these params. */
+  function syncLinks(params: URLSearchParams) {
     sortSel.value = parseQuery(params).sort;
-    document.getElementById('location')!.textContent = describeLocation(params, { lines, dest: dest || undefined });
+    document.getElementById('location')!.textContent = describeLocation(params, lines);
     const picker = pickerUrl(base, params);
     (document.getElementById('loc-link') as HTMLAnchorElement).href = picker;
     (document.getElementById('change-link') as HTMLAnchorElement).href = picker;
     (document.getElementById('cond-link') as HTMLAnchorElement).href = `${base}conditions/?${params}`;
   }
 
-  let deadTimer: ReturnType<typeof setTimeout> | undefined;
-  async function go(params: URLSearchParams, push: boolean) {
-    if (push) history.pushState(null, '', params.size ? `?${params}` : location.pathname);
-    sync(params);
+  /** Show the results for `params`. Filter and sort changes replace the history entry, so Back leaves the
+   *  page instead of undoing one tick at a time; page changes add one ('push'). */
+  async function go(params: URLSearchParams, history: 'push' | 'replace' | 'none') {
+    const url = params.size ? `?${params}` : location.pathname;
+    if (history === 'push') window.history.pushState(null, '', url);
+    else if (history === 'replace') window.history.replaceState(null, '', url);
+    syncLinks(params);
     try {
-      const [index, commute] = await Promise.all([loadIndex(base), commuteFor(base, params)]);
-      render(params, index, commute);
-      // Grey out options that would leave 0 rooms; after the results paint, skipping passes a newer change replaces
-      clearTimeout(deadTimer);
-      deadTimer = setTimeout(() => markDeadOptions(form, index, commute?.times), 0);
+      render(params, await loadIndex(base));
     } catch (err) {
       document.getElementById('headline')!.textContent = 'Could not load listings';
       results.innerHTML = `<section class="empty border"><header><h3>Could not load listings</h3><p>${esc(err)}</p></header></section>`;
@@ -211,23 +188,23 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
   function paramsFromForm(page = 1) {
     const params = formToParams(form);
-    if (sortSel.value !== defaultSort(params)) params.set('sort', sortSel.value);
+    if (sortSel.value !== DEFAULT_SORT) params.set('sort', sortSel.value);
     if (page > 1) params.set('page', String(page));
     return params;
   }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    go(paramsFromForm(), true);
-    document.getElementById('filters')!.classList.remove('open');
+    go(paramsFromForm(), 'replace');
+    closeFilters();
     window.scrollTo({ top: 0 });
   });
-  form.addEventListener('change', () => go(paramsFromForm(), true));
-  sortSel.addEventListener('change', () => go(paramsFromForm(), true));
+  form.addEventListener('change', () => go(paramsFromForm(), 'replace'));
+  sortSel.addEventListener('change', () => go(paramsFromForm(), 'replace'));
   pager.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-page]');
     if (!btn) return;
-    go(paramsFromForm(Number(btn.dataset.page)), true);
+    go(paramsFromForm(Number(btn.dataset.page)), 'push');
     window.scrollTo({ top: 0 });
   });
   results.addEventListener('click', (e) => {
@@ -238,8 +215,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
       const open = btn.getAttribute('aria-expanded') !== 'true';
       btn.closest('.prop-card')!.querySelectorAll<HTMLElement>('tr[data-extra]').forEach((tr) => (tr.hidden = !open));
       btn.setAttribute('aria-expanded', String(open));
-      const n = Number(btn.dataset.more);
-      btn.textContent = open ? 'Show fewer rooms' : `+ ${n} more matching room${n > 1 ? 's' : ''}`;
+      btn.textContent = open ? 'Show fewer rooms' : moreLabel(Number(btn.dataset.more));
       return;
     }
     openCard(e);
@@ -259,6 +235,10 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     if (e.ctrlKey || e.metaKey || e.button === 1) window.open(href, '_blank');
     else location.href = href;
   }
-  window.addEventListener('popstate', () => go(new URLSearchParams(location.search), false));
-  go(new URLSearchParams(location.search), false);
+  window.addEventListener('popstate', () => {
+    const params = new URLSearchParams(location.search);
+    syncFormFromUrl(form, params);
+    go(params, 'none');
+  });
+  go(new URLSearchParams(location.search), 'none');
 </script>

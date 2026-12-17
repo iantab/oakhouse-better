@@ -1,27 +1,19 @@
 // Keeps a filter <form> in sync with the URL query string.
-import { DEFAULT_AVAIL, parseQuery } from './filter';
+import { clearFacets } from './facets';
+import { DEFAULT_AVAIL, DEFAULT_SORT, parseQuery } from './filter';
 
-const CARRIED = ['area', 'st', 'line', 'to', 'ct', 'xf'];
+/** Location picks from step 1, carried through the conditions and results forms as hidden inputs. */
+const CARRIED = ['area', 'st', 'line'];
 
-/** The step-1 page that made these picks (area, line & station, or commute). */
+/** The step-1 page that made these picks (area, or line & station). */
 export function pickerUrl(base: string, params: URLSearchParams) {
-  const kind = params.has('to') ? 'commute' : params.has('line') || params.has('st') ? 'line' : 'area';
-  return `${base}search/${kind}/${kind === 'commute' ? `?${params}` : ''}`;
-}
-
-/** Re-enable the options lib/dead-options.ts greyed out. */
-export function clearDeadOptions(form: HTMLFormElement) {
-  for (const el of form.querySelectorAll<HTMLInputElement | HTMLOptionElement>('[data-dead]')) {
-    el.disabled = false;
-    el.removeAttribute('data-dead');
-    if (el instanceof HTMLInputElement) el.closest('label')?.removeAttribute('title');
-  }
+  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/`;
 }
 
 /** Prefill inputs from `params` and carry the area/station/line picks along as hidden inputs. */
 export function syncFormFromUrl(form: HTMLFormElement, params: URLSearchParams) {
   // A greyed-out box ticked from the URL would be disabled, and FormData would drop it
-  clearDeadOptions(form);
+  clearFacets(form);
   const q = parseQuery(params);
   const avail: string[] = q.avail; // applies the default + old status=all links
   for (const el of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[name], select[name]')) {
@@ -34,8 +26,6 @@ export function syncFormFromUrl(form: HTMLFormElement, params: URLSearchParams) 
       el.checked = q.types.includes(el.value); // maps old type values (oakapt → flexapt)
     } else if (el.type === 'checkbox') {
       el.checked = values.includes(el.value);
-    } else if (el.type === 'radio') {
-      if (values.length) el.checked = values.includes(el.value);
     }
   }
   // Open collapsed filter groups that contain a ticked box
@@ -61,7 +51,7 @@ export function formToParams(form: HTMLFormElement): URLSearchParams {
   const params = new URLSearchParams();
   for (const [name, value] of new FormData(form)) {
     if (typeof value !== 'string' || value === '') continue;
-    if (name === 'sort' && value === 'price') continue;
+    if (name === 'sort' && value === DEFAULT_SORT) continue;
     params.append(name, value);
   }
   const avail = params.getAll('avail');
@@ -70,7 +60,7 @@ export function formToParams(form: HTMLFormElement): URLSearchParams {
 }
 
 /** Stop the last ticked box of a checkbox group (e.g. availability) from being unticked. */
-export function keepOneChecked(form: HTMLFormElement, name: string) {
+function keepOneChecked(form: HTMLFormElement, name: string) {
   // Capture phase, so the page's own change handlers already see the corrected state.
   form.addEventListener(
     'change',
@@ -83,14 +73,27 @@ export function keepOneChecked(form: HTMLFormElement, name: string) {
   );
 }
 
+/**
+ * What every filter form shares (conditions, and the results and map sidebars): prefill from `params`,
+ * keep one availability box ticked, and on narrow screens let the "Filters" button (#filter-toggle) open
+ * the sidebar (#filters). Returns a function that closes the sidebar again.
+ */
+export function setupFilterForm(form: HTMLFormElement, params: URLSearchParams) {
+  syncFormFromUrl(form, params);
+  keepOneChecked(form, 'avail');
+  const toggle = document.getElementById('filter-toggle');
+  const panel = document.getElementById('filters');
+  const setOpen = (open: boolean) => {
+    panel?.classList.toggle('open', open);
+    toggle?.setAttribute('aria-expanded', String(open));
+  };
+  toggle?.addEventListener('click', () => setOpen(!panel?.classList.contains('open')));
+  return () => setOpen(false);
+}
+
 /** Human summary of the carried location picks, e.g. "2 areas" / "Yamanote Line + 3 stations". */
-export function describeLocation(params: URLSearchParams, labels: { lines?: Map<string, string>; dest?: string } = {}) {
+export function describeLocation(params: URLSearchParams, lineNames?: Map<string, string>) {
   const parts: string[] = [];
-  if (params.get('to')) {
-    const xf = params.get('xf');
-    const changes = xf === '0' ? ', no transfers' : xf ? `, up to ${xf} transfer${xf === '1' ? '' : 's'}` : '';
-    parts.push(`≤ ${params.get('ct') ?? 'any'} min to ${labels.dest ?? 'your destination'}${changes}`);
-  }
   const areas = params.getAll('area');
   if (areas.length) {
     parts.push(
@@ -101,7 +104,7 @@ export function describeLocation(params: URLSearchParams, labels: { lines?: Map<
   }
   const lines = params.getAll('line');
   if (lines.length) {
-    parts.push(lines.length <= 2 ? lines.map((l) => labels.lines?.get(l) ?? l).join(', ') : `${lines.length} lines`);
+    parts.push(lines.length <= 2 ? lines.map((l) => lineNames?.get(l) ?? l).join(', ') : `${lines.length} lines`);
   }
   const st = params.getAll('st');
   if (st.length) parts.push(`${st.length} station${st.length > 1 ? 's' : ''}`);
