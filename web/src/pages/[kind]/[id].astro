@@ -36,7 +36,9 @@ const rooms = b.rooms;
 const open = rooms.filter((r) => r.status !== 'full');
 const prices = (open.length ? open : rooms).map((r) => r.total ?? r.rent).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
-const hasFull = rooms.some((r) => r.status === 'full');
+// Full rooms are hidden behind a toggle, except when there is nothing else to show
+const hideFull = open.length > 0 && open.length < rooms.length;
+const allFull = open.length === 0;
 const hasFloor = rooms.some((r) => r.floor != null);
 const hasSize = rooms.some((r) => r.size != null);
 
@@ -96,7 +98,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
             <p class="text-sm text-muted-foreground">{open.length ? 'Available rooms from' : 'Rooms from'}</p>
             <p class="text-3xl font-semibold tabular-nums">{yen(from)}<span class="text-base font-normal text-muted-foreground"> / month</span></p>
             <p class="text-sm text-muted-foreground">
-              {plural(rooms.length, 'room')} · {open.length} available or soon
+              {plural(rooms.length, 'room')} · {allFull ? 'all full' : `${open.length} available or soon`}
             </p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -124,12 +126,13 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
         <header class="flex flex-row flex-wrap items-center justify-between gap-2">
           <div>
             <h2>Rooms</h2>
+            {allFull && <p class="font-medium text-foreground">{rooms.length === 1 ? 'The only room listed here is currently full.' : 'All rooms here are currently full.'}</p>}
             <p>
               Each room opens on {op.site}, with photos and full details.
             </p>
           </div>
           {
-            hasFull && (
+            hideFull && (
               <label class="label text-sm">
                 <input class="input" type="checkbox" id="show-full" /> Show full rooms
               </label>
