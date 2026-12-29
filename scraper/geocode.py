@@ -1,20 +1,22 @@
 """Reverse-geocode property coordinates with Nominatim (English).
 
 Nominatim's usage policy: at most 1 request/second and an identifying User-Agent.
-Properties don't move, so results live in scraper/geocode.json, which is committed
-reference data (like the station files). Each run only looks up coordinates missing
-from it; in CI those few new lookups aren't saved back to git — run build.py locally
-and commit geocode.json to keep them.
+Properties don't move, so each coordinate is looked up once. Results live in two places:
+  - scraper/geocode.json: committed reference data (like the station files); run build.py locally and
+    commit it to add new ones
+  - .cache/state/geocode.json: the same plus what CI looked up since, which it keeps between runs
+Where both have a coordinate, the committed result wins.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from common import SCRAPER_DIR, TOOL_UA, PoliteClient, log, read_json, write_json
+from common import SCRAPER_DIR, STATE_DIR, TOOL_UA, PoliteClient, log, read_json, write_json
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
-CACHE_FILE = SCRAPER_DIR / "geocode.json"
+COMMITTED = SCRAPER_DIR / "geocode.json"
+STATE = STATE_DIR / "geocode.json"
 
 
 def _key(lat: float, lng: float) -> str:
@@ -36,7 +38,7 @@ def _summarise(addr: dict[str, str]) -> dict[str, Any]:
 
 class Geocoder:
     def __init__(self, max_new: int | None = None):
-        self.cache: dict[str, Any] = read_json(CACHE_FILE, {})
+        self.cache: dict[str, Any] = {**read_json(STATE, {}), **read_json(COMMITTED, {})}
         self.client: PoliteClient | None = None
         self.max_new = max_new
         self.new = 0
@@ -68,4 +70,5 @@ class Geocoder:
 
     def save(self) -> None:
         if self.new:  # leave the committed file untouched when nothing was added
-            write_json(CACHE_FILE, self.cache, pretty=True, sort_keys=True)
+            for path in (COMMITTED, STATE):
+                write_json(path, self.cache, pretty=True, sort_keys=True)

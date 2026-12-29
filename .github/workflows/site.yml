@@ -7,8 +7,8 @@
 #   - "[no ci]" in the commit message → no run at all
 # Scraped listings are never committed: they live in the Pages deployment. Reference data that
 # rarely changes is committed (scraper/geocode.json, web/src/data/stations.json + lines.json).
-# Run state kept between runs lives in actions/cache: figures from the last good run (scraper/checks.py) and Xross
-# detail pages (refetched weekly, not daily).
+# Run state kept between runs lives in actions/cache: figures from the last good run (scraper/checks.py), addresses
+# looked up since scraper/geocode.json was committed, and Xross detail pages (refetched weekly, not daily).
 name: Scrape & deploy
 
 on:
