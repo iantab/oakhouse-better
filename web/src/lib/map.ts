@@ -13,8 +13,12 @@ setWorkerUrl(workerUrl);
 
 const STYLES = { light: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' };
 const SOURCE = 'buildings';
-// Point colours per operator, matching the site's brand green for Oakhouse
-const OP_COLOURS = { light: { o: '#1f7a5c', x: '#c2410c' }, dark: { o: '#5fd4a6', x: '#fb923c' } };
+// Point colours per operator, matching the site's brand green for Oakhouse; `both` is for clusters that mix them.
+// The legend's dots (.dot-* in global.css) use the same ones.
+const OP_COLOURS = {
+  light: { o: '#1f7a5c', x: '#c2410c', both: '#475569' },
+  dark: { o: '#5fd4a6', x: '#fb923c', both: '#cbd5e1' },
+};
 const FONT = ['Noto Sans Regular'];
 // Place names: wards/cities in indigo (distinct from the green/orange building dots), neighbourhoods in slate
 const LABEL_COLOURS = {
@@ -69,8 +73,9 @@ function popupHtml(f: MapGeoJSONFeature) {
 /** Labels in English where OSM has an English name (Japan's tiles default to Japanese). */
 function englishLabels(map: MapLibre) {
   for (const layer of map.getStyle().layers ?? []) {
-    if (layer.type !== 'symbol' || !map.getLayoutProperty(layer.id, 'text-field')) continue;
-    if (layer.id.startsWith('cluster')) continue;
+    if (layer.type !== 'symbol' || layer.id.startsWith('cluster')) continue;
+    // Only names: road signs show the road's number (`ref`)
+    if (!JSON.stringify(map.getLayoutProperty(layer.id, 'text-field') ?? '').includes('name')) continue;
     map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']]);
   }
 }
@@ -101,14 +106,22 @@ function placeLabelStyle(map: MapLibre) {
 function addLayers(map: MapLibre, data: FeatureCollection) {
   const t = theme();
   const colours = OP_COLOURS[t];
-  map.addSource(SOURCE, { type: 'geojson', data, cluster: true, clusterMaxZoom: 13, clusterRadius: 45 });
+  map.addSource(SOURCE, {
+    type: 'geojson',
+    data,
+    cluster: true,
+    clusterMaxZoom: 13,
+    clusterRadius: 45,
+    // How many of a cluster's buildings are Xross House's
+    clusterProperties: { xross: ['+', ['case', ['==', ['get', 'op'], 'x'], 1, 0]] },
+  });
   map.addLayer({
     id: 'clusters',
     type: 'circle',
     source: SOURCE,
     filter: ['has', 'point_count'],
     paint: {
-      'circle-color': colours.o,
+      'circle-color': ['case', ['==', ['get', 'xross'], 0], colours.o, ['==', ['get', 'xross'], ['get', 'point_count']], colours.x, colours.both],
       'circle-opacity': 0.85,
       'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 50, 24, 200, 30],
       'circle-stroke-width': 2,
