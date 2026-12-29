@@ -100,6 +100,8 @@
   .legend .dot { @apply inline-block size-2.5 rounded-full ring-2 ring-background; }
   .dot-o { background: #1f7a5c; }
   .dot-x { background: #c2410c; }
+  .dot-both { background: #475569; }
+  .dark .dot-both { background: #cbd5e1; }
   .dark .dot-o { background: #5fd4a6; }
   .dark .dot-x { background: #fb923c; }
   .map-popup .body { @apply flex flex-col gap-1 p-3; }
