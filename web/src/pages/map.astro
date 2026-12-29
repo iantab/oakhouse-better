@@ -56,7 +56,7 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   import { loadIndex, parseQuery, search } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { plural } from '../lib/format';
-  import { createMap } from '../lib/map';
+  import { createMap, type BuildingMap } from '../lib/map';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
@@ -65,7 +65,15 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   const lines = new Map(Object.entries(JSON.parse(form.dataset.lines ?? '{}')) as [string, string][]);
   setupFilterForm(form, initial);
 
-  const map = createMap(document.getElementById('map')!, base);
+  const canvas = document.getElementById('map')!;
+  let map: BuildingMap | null = null;
+  try {
+    map = createMap(canvas, base);
+  } catch (err) {
+    // No WebGL (hardware acceleration off, an old device): the filters and the list still work
+    canvas.innerHTML = '<p class="p-6 text-sm text-muted-foreground">Your browser couldn\'t start the map. Use <strong>List</strong> above to see the same listings.</p>';
+    console.error(err);
+  }
   const indexP = loadIndex(base);
 
   async function update(params: URLSearchParams) {
@@ -76,7 +84,7 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       const index = await indexP;
       const q = parseQuery(params);
       const { groups, unitCount } = search(index, q);
-      map.setGroups(groups);
+      map?.setGroups(groups);
       count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
       showFacets(form, index, q);
     } catch (err) {
@@ -93,11 +101,15 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
 
   form.addEventListener('change', fromForm);
   form.addEventListener('submit', (e) => e.preventDefault());
-  // "Clear filters": back to the defaults (the reset event fires before the inputs change)
-  form.addEventListener('reset', () => setTimeout(() => {
-    syncFormFromUrl(form, new URLSearchParams());
-    fromForm();
-  }));
+  // "Clear filters": back to the defaults (the reset event fires before the inputs change). The list's sort
+  // order isn't a filter, so it stays.
+  form.addEventListener('reset', () => {
+    const sort = formToParams(form).get('sort');
+    setTimeout(() => {
+      syncFormFromUrl(form, new URLSearchParams(sort ? { sort } : {}));
+      fromForm();
+    });
+  });
 
   update(initial);
 </script>
