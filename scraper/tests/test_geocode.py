@@ -61,3 +61,16 @@ def test_files_are_untouched_when_nothing_is_new(files, requests):
     geocoder.save()
     assert committed.read_text() == '{"35.700000,139.700000": {"ward": "Committed"}}'
     assert not state.exists()
+
+
+def test_an_error_answer_is_not_remembered(files, requests, monkeypatch):
+    class Client(geocode.PoliteClient):
+        def get(self, url, params):
+            super().get(url, params)
+            return type("Response", (), {"raise_for_status": lambda self: None, "json": lambda self: {"error": "Unable to geocode"}})()
+
+    monkeypatch.setattr(geocode, "PoliteClient", Client)
+    geocoder = geocode.Geocoder()
+    assert geocoder.lookup(35.7, 139.7) is None
+    assert geocoder.lookup(35.7, 139.7) is None
+    assert len(requests) == 2

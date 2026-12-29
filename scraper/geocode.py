@@ -57,9 +57,9 @@ class Geocoder:
                 "accept-language": "en", "zoom": 18, "addressdetails": 1,
             })
             resp.raise_for_status()
-            result = _summarise(resp.json().get("address", {}))
+            result = _summarise(resp.json()["address"])  # an {"error": …} answer has none; ask again next run
         except Exception as exc:
-            log.warning("geocode %s failed: %s", key, exc)
+            log.warning("geocode %s failed: %r", key, exc)
             return None
         self.cache[key] = result
         self.new += 1
