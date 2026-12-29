@@ -23,6 +23,8 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       <h1>Narrow it down</h1>
       <p>Searching: <strong class="text-foreground" id="location">Anywhere</strong> · <a class="link" id="change-link" href={`${base}search/area/`}>change</a></p>
     </header>
+    {/* Picked on the results page; passed through so "change" and the breadcrumbs don't lose it */}
+    <input type="hidden" name="sort" />
     <section>
       <ConditionsFields />
     </section>

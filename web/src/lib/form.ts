@@ -5,9 +5,32 @@ import { DEFAULT_AVAIL, DEFAULT_SORT, parseQuery } from './filter';
 /** Location picks from step 1, carried through the conditions and results forms as hidden inputs. */
 const CARRIED = ['area', 'st', 'line'];
 
-/** The step-1 page that made these picks (area, or line & station). */
+/** The step-1 page that made these picks (area, or line & station), with the whole search in its address so
+ *  it can tick the current picks and pass the other filters on (see setupPicker). */
 export function pickerUrl(base: string, params: URLSearchParams) {
-  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/`;
+  const search = new URLSearchParams(params);
+  search.delete('page');
+  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/${search.size ? `?${search}` : ''}`;
+}
+
+/**
+ * What both step-1 pickers share: keep the page's address in step with the ticked boxes (so Back finds them
+ * again), and send them on to the conditions page together with the filters the picker was opened with.
+ * `fields` are the picker's own params; `picks` lists what is ticked now. Returns the function to call
+ * whenever that changes.
+ */
+export function setupPicker(form: HTMLFormElement, base: string, fields: string[], picks: () => [name: string, value: string][]) {
+  const others = new URLSearchParams(location.search);
+  for (const name of [...fields, 'page']) others.delete(name);
+  const query = () => {
+    const params = new URLSearchParams([...picks(), ...others]);
+    return params.size ? `?${params}` : '';
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    location.href = `${base}conditions/${query()}`;
+  });
+  return () => history.replaceState(null, '', location.pathname + query());
 }
 
 /** Prefill inputs from `params` and carry the area/station/line picks along as hidden inputs. */
@@ -26,6 +49,8 @@ export function syncFormFromUrl(form: HTMLFormElement, params: URLSearchParams) 
       el.checked = q.types.includes(el.value); // maps old type values (oakapt → flexapt)
     } else if (el.type === 'checkbox') {
       el.checked = values.includes(el.value);
+    } else if (el.type === 'hidden') {
+      el.value = values[0] ?? '';
     }
   }
   // Open collapsed filter groups that contain a ticked box

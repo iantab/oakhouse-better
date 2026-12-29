@@ -76,39 +76,75 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
     <footer class="sticky-submit border-t">
       <button class="btn" type="submit">Next: set conditions</button>
       <span class="text-sm text-muted-foreground" id="line-summary">Nothing selected</span>
+      <button class="btn" data-variant="link" data-size="sm" type="button" id="line-clear" hidden>Clear</button>
     </footer>
   </form>
 </Base>
 
 <script>
+  import { parseQuery } from '../../lib/filter';
+  import { setupPicker } from '../../lib/form';
+
   const form = document.getElementById('line-form') as HTMLFormElement;
   const summary = document.getElementById('line-summary')!;
+  const clear = document.getElementById('line-clear') as HTMLButtonElement;
   const filter = document.getElementById('line-filter') as HTMLInputElement;
+  const lineBoxes = [...form.querySelectorAll<HTMLInputElement>('input[name="line"]')];
+  const stationBoxes = [...form.querySelectorAll<HTMLInputElement>('input[name="st"]')];
+  const lineBox = new Map(lineBoxes.map((b) => [b.value, b]));
+
+  // The same station can appear under several lines; it's sent once.
+  const pickedLines = () => lineBoxes.filter((b) => b.checked).map((b) => b.value);
+  const pickedStations = () => [...new Set(stationBoxes.filter((b) => b.checked).map((b) => b.value))];
+
+  function refresh() {
+    const nLines = pickedLines().length;
+    const nSt = pickedStations().length;
+    const parts = [nLines && `${nLines} line${nLines > 1 ? 's' : ''}`, nSt && `${nSt} station${nSt > 1 ? 's' : ''}`].filter(Boolean);
+    summary.textContent = parts.length ? parts.join(', ') + ' selected' : 'Nothing selected';
+    clear.hidden = !parts.length;
+  }
+
+  const syncUrl = setupPicker(form, import.meta.env.BASE_URL, ['line', 'st'], () => [
+    ...pickedLines().map((v): [string, string] => ['line', v]),
+    ...pickedStations().map((v): [string, string] => ['st', v]),
+  ]);
 
   form.addEventListener('change', (e) => {
     const box = e.target as HTMLInputElement;
     if (box.name === 'line') {
       // A whole line replaces its individual stations
-      form.querySelectorAll<HTMLInputElement>(`input[name="st"][data-line="${box.value}"]`).forEach((s) => (s.checked = false));
-    } else if (box.name === 'st' && box.checked) {
-      const line = form.querySelector<HTMLInputElement>(`input[name="line"][value="${box.dataset.line}"]`);
-      if (line) line.checked = false;
+      for (const s of stationBoxes) if (s.dataset.line === box.value) s.checked = false;
+    } else if (box.name === 'st') {
+      const line = lineBox.get(box.dataset.line!);
+      if (line && box.checked) line.checked = false;
+      // Tick or untick the station under its other lines too, so unticking it anywhere drops it
+      for (const s of stationBoxes) if (s.value === box.value) s.checked = box.checked && !lineBox.get(s.dataset.line!)?.checked;
     }
-    const nLines = form.querySelectorAll('input[name="line"]:checked').length;
-    const nSt = new Set([...form.querySelectorAll<HTMLInputElement>('input[name="st"]:checked')].map((s) => s.value)).size;
-    const parts = [nLines && `${nLines} line${nLines > 1 ? 's' : ''}`, nSt && `${nSt} station${nSt > 1 ? 's' : ''}`].filter(Boolean);
-    summary.textContent = parts.length ? parts.join(', ') + ' selected' : 'Nothing selected';
+    refresh();
+    syncUrl();
+  });
+  clear.addEventListener('click', () => {
+    for (const b of [...lineBoxes, ...stationBoxes]) b.checked = false;
+    refresh();
+    syncUrl();
   });
 
-  // The same station can appear under several lines; send it once.
-  form.addEventListener('submit', () => {
-    const seen = new Set<string>();
-    form.querySelectorAll<HTMLInputElement>('input[name="st"]:checked').forEach((s) => {
-      if (seen.has(s.value)) s.disabled = true;
-      seen.add(s.value);
-    });
-  });
-  window.addEventListener('pageshow', () => form.querySelectorAll<HTMLInputElement>('input').forEach((b) => (b.disabled = false)));
+  // Tick the lines and stations in the address ("change" on the results page)
+  const picked = parseQuery(new URLSearchParams(location.search));
+  for (const b of lineBoxes) b.checked = picked.lines.includes(b.value);
+  for (const b of stationBoxes) b.checked = false;
+  for (const ids of picked.stations) {
+    // A station's ids can differ in an older link, when the listings near it have changed since
+    const value = [...ids].sort((a, b) => a - b).join('.');
+    const same = stationBoxes.filter((b) => b.value === value);
+    const boxes = same.length ? same : stationBoxes.filter((b) => b.value.split('.').some((id) => ids.includes(Number(id))));
+    for (const b of boxes) b.checked = !lineBox.get(b.dataset.line!)?.checked;
+    // Open one of its lines so the tick is visible (not all of them: Shinjuku alone is on a dozen)
+    const lists = boxes.filter((b) => b.checked).map((b) => b.closest('details')!);
+    if (lists.length && !lists.some((d) => d.open)) lists[0].open = true;
+  }
+  refresh();
 
   filter.addEventListener('input', () => {
     const q = filter.value.trim().toLowerCase();

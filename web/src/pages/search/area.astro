@@ -128,13 +128,18 @@ const { areas } = getData();
     <footer class="sticky-submit border-t">
       <button class="btn" type="submit">Next: set conditions</button>
       <span class="text-sm text-muted-foreground" id="area-summary">No areas selected (searches everywhere)</span>
+      <button class="btn" data-variant="link" data-size="sm" type="button" id="area-clear" hidden>Clear</button>
     </footer>
   </form>
 </Base>
 
 <script>
+  import { parseQuery } from '../../lib/filter';
+  import { setupPicker } from '../../lib/form';
+
   const form = document.getElementById('area-form') as HTMLFormElement;
   const summary = document.getElementById('area-summary')!;
+  const clear = document.getElementById('area-clear') as HTMLButtonElement;
   const areaBoxes = [...form.querySelectorAll<HTMLInputElement>('input[name="area"]')];
   const helpers = [...form.querySelectorAll<HTMLInputElement>('input[data-children]')];
   const isUnder = (child: string, parent: string) => child.startsWith(parent + '/');
@@ -147,8 +152,13 @@ const { areas } = getData();
       ? box.dataset.children.split(' ').map((p) => leafByPath.get(p)).filter((b): b is HTMLInputElement => !!b)
       : leaves.filter((l) => l === box || isUnder(l.value, box.value));
 
+  // The most general ticked selections, i.e. what actually gets submitted (a ticked parent makes its
+  // ticked children redundant).
+  const submitted = () =>
+    areaBoxes.filter((b) => b.checked && !areaBoxes.some((p) => p !== b && p.checked && isUnder(b.value, p.value)));
+
   // Parents and helpers reflect their leaves: all ticked → checked, some → indeterminate.
-  function syncParents() {
+  function refresh() {
     for (const box of [...areaBoxes, ...helpers]) {
       const ls = leavesOf(box);
       if (ls.length === 1 && ls[0] === box) continue;
@@ -156,28 +166,31 @@ const { areas } = getData();
       box.checked = ls.length > 0 && on === ls.length;
       box.indeterminate = on > 0 && on < ls.length;
     }
+    const n = submitted().length;
+    summary.textContent = n ? `${n} area${n > 1 ? 's' : ''} selected` : 'No areas selected (searches everywhere)';
+    clear.hidden = !n;
   }
 
-  // The most general ticked selections, i.e. what actually gets submitted.
-  const submitted = () =>
-    areaBoxes.filter((b) => b.checked && !areaBoxes.some((p) => p !== b && p.checked && isUnder(b.value, p.value)));
+  const syncUrl = setupPicker(form, import.meta.env.BASE_URL, ['area'], () => submitted().map((b) => ['area', b.value]));
 
   form.addEventListener('change', (e) => {
     const box = e.target as HTMLInputElement;
     if (box.name !== 'area' && box.dataset.children === undefined) return;
     for (const leaf of leavesOf(box)) leaf.checked = box.checked;
-    syncParents();
-    const n = submitted().length;
-    summary.textContent = n ? `${n} area${n > 1 ? 's' : ''} selected` : 'No areas selected (searches everywhere)';
+    refresh();
+    syncUrl();
+  });
+  clear.addEventListener('click', () => {
+    for (const leaf of leaves) leaf.checked = false;
+    refresh();
+    syncUrl();
   });
 
-  // Submit only the most general selections: a ticked parent makes its ticked children redundant.
-  form.addEventListener('submit', () => {
-    const keep = new Set(submitted());
-    for (const b of areaBoxes) if (b.checked && !keep.has(b)) b.disabled = true;
-  });
-  window.addEventListener('pageshow', () => {
-    areaBoxes.forEach((b) => (b.disabled = false));
-    syncParents(); // back/forward cache restores ticks; recompute partial states
-  });
+  // Tick the areas in the address ("change" on the results page), and open the prefectures they're in
+  const picked = parseQuery(new URLSearchParams(location.search)).areas;
+  for (const leaf of leaves) leaf.checked = picked.some((a) => a === leaf.value || isUnder(leaf.value, a));
+  if (picked.length) {
+    for (const d of form.querySelectorAll('details')) d.open = leaves.some((l) => l.checked && d.contains(l));
+  }
+  refresh();
 </script>
