@@ -41,13 +41,13 @@ from typing import Any, Iterator
 import amenities as am
 import checks
 import xross
-from common import CACHE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
+from common import CACHE_DIR, STATE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
 from fetch import cache_path, fetch_all
 from geocode import Geocoder
 from parse import parse_listing
 from sitemap import listing_ids
 
-LAST_GOOD = CACHE_DIR / "last-good.json"
+LAST_GOOD = STATE_DIR / "last-good.json"
 OPERATORS = ("oakhouse", "xross")
 MANIFEST = CACHE_DIR / "manifest.json"  # what the fetch stage downloaded; the process stage reads only these
 WALK_M_PER_MIN = 80      # Japanese real-estate standard (不動産の表示に関する公正競争規約)
@@ -322,7 +322,7 @@ def process_stage(args: argparse.Namespace) -> None:
 
         xprops: list[dict[str, Any]] = []
         if manifest.get("xross") is not None and not args.no_xross:
-            with step("parse xross + GSI geocode + group apartments"):
+            with step("parse xross + group apartments"):
                 xentries = [(xid, path) for xid, path in manifest["xross"]]
                 xprops = xross.process(xentries[: args.limit] if args.limit else xentries)
 

@@ -2,6 +2,7 @@
 
 Two things stop a deploy, each per operator:
   - counts: buildings of either kind, or rooms, dropped by more than `max_drop`
+    (no rooms at all always does)
   - missing data: the share of buildings or rooms without a field rose by more than `max_rise`
 
 A redesigned listing page usually keeps the counts intact and only loses fields, so the second check
@@ -48,11 +49,12 @@ def measure(props: list[dict[str, Any]]) -> Stats:
 
 def problems(before: Stats, now: Stats, max_drop: float, max_rise: float) -> dict[str, str]:
     """{label: what got much worse than the last good run}; empty when the scrape is fine to deploy.
-    Anything the last good run didn't record is skipped."""
+    Anything the last good run didn't record is skipped, except that a scrape without rooms is never fine."""
     out = {}
-    counts = before.get("counts", before)  # last-good.json files from before this check hold bare counts
+    if not now["counts"]["units"]:
+        out["units"] = "no units at all"
     for label, count in now["counts"].items():
-        was = counts.get(label)
+        was = before.get("counts", {}).get(label)
         if was and count < was * (1 - max_drop):
             out[label] = f"{label} dropped from {was} to {count} (more than {max_drop:.0%})"
     for label, share in now["missing"].items():

@@ -196,8 +196,8 @@ def unit_amenities(prop: dict[str, Any], room: dict[str, Any], building: set[str
     return keys
 
 
-# Xross House: matched against "Category: item" lines from the room-equipment and shared-facilities
-# tables ("Wash basin: 3-piece unit Bathroom", "Entrance key type: Auto lock (PIN code)") and the
+# Xross House: matched against "Category: item" lines from the room-equipment table and shared-facilities
+# list ("Wash basin: 3-piece unit Bathroom", "Entrance key type: Auto lock (PIN code)") and the
 # room-feature icon labels. Same keys as above, different vocabulary.
 XROSS_ROOM: list[tuple[str, str]] = [
     # Apartments' "Bath and toilet" / "Bathroom and toilet" / "Bath · Toilet" rows mean the unit has both
@@ -230,7 +230,8 @@ XROSS_BUILDING: list[tuple[str, str]] = [
     ("autolock", r"(?i)auto[- ]?lock|automatic lock"),
     ("elevator", r"(?i)elevator"),
     ("delivery_box", r"(?i)delivery (box|locker)"),
-    ("bike_parking", r"^Bicycle parking"),
+    ("bike_parking", r"(?i)(^|: )(free )?bicycle parking"),
+    ("moto_parking", r"(?i)(^|: )scooter parking"),
     ("gym", r"(?i)\bgym\b"),
     ("coworking", r"(?i)co-?working|work(ing)? space"),
     ("free_internet", r"(?i)wifi \(free\)|free wi-?fi"),
@@ -242,7 +243,7 @@ XROSS_IGNORED = re.compile(r"(?i)^(Post|Mailbox|Air condition(er|ing)|Kitchen|Wa
                            r"Bath: (Shower|Toiletr(y|ies))|Desk light|Indoor kitchen|In-room kitchen|"
                            r"Living room: (Living|Tv)|(Desk|Chair|Storage space|TV)$|"
                            r"Desk: (Low table|Folding|Simple table)|Safe box|Life ?lines?|Intercom|Kettle|Toaster|"
-                           r"Rice cooker|Washing machine: Coin laundry)")
+                           r"Rice cooker|Washing machine: Coin laundry|Shower|Refrigerator|TV:|WiFi: WiFi$)")
 _XROSS_ROOM = [(k, re.compile(rx)) for k, rx in XROSS_ROOM]
 _XROSS_BUILDING = [(k, re.compile(rx)) for k, rx in XROSS_BUILDING]
 
