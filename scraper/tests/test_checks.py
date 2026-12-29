@@ -1,0 +1,104 @@
+import argparse
+import json
+
+import pytest
+
+import build
+import checks
+
+ROOM = {"monthly_total": 60000, "maintenance": 15000, "contract_fee": 30000, "size_m2": 8.0, "room_type": "Private room"}
+
+
+def building(kind="house", rooms=2, **changes):
+    room_changes = {k: changes.pop(k) for k in list(changes) if k in ROOM}
+    return {"kind": kind, "lat": 35.7, "stations": [{"name": "Ueno"}], "structure": "rc",
+            "rooms": [{**ROOM, **room_changes} for _ in range(rooms)], **changes}
+
+
+def problems(before, now, max_drop=0.10, max_rise=0.05):
+    return checks.problems(checks.measure(before), checks.measure(now), max_drop, max_rise)
+
+
+def test_unchanged_scrape_passes():
+    good = [building() for _ in range(100)]
+    assert problems(good, good) == []
+
+
+def test_lost_locations_fail_even_when_counts_go_up():
+    # 29 December 2026: Xross went from 1,059 buildings, all located, to 1,217 with 253 missing
+    before = [building() for _ in range(1059)]
+    now = [building() for _ in range(964)] + [building(lat=None, stations=[], structure=None) for _ in range(253)]
+    found = problems(before, now)
+    assert [p.split(" rose")[0] for p in found] == [
+        "buildings without coordinates", "buildings without stations", "buildings without structure"]
+    assert "from 0.0% to 20.8%" in found[0]
+
+
+@pytest.mark.parametrize("field, label", [
+    ("monthly_total", "rooms without a price"),
+    ("maintenance", "rooms without monthly fees"),
+    ("size_m2", "rooms without a size"),
+    ("contract_fee", "share-house rooms without a contract fee"),
+    ("room_type", "share-house rooms without a room type"),
+])
+def test_lost_room_fields_fail(field, label):
+    good = [building() for _ in range(100)]
+    now = good[:90] + [building(**{field: None}) for _ in range(10)]
+    assert [p.split(" rose")[0] for p in problems(good, now)] == [label]
+
+
+def test_small_changes_pass():
+    before = [building() for _ in range(100)]
+    now = [building() for _ in range(92)] + [building(lat=None) for _ in range(4)]
+    assert problems(before, now) == []
+
+
+def test_each_kind_is_counted():
+    # Apartments misread as share houses: the total stays the same
+    before = [building("house") for _ in range(100)] + [building("apartment") for _ in range(100)]
+    now = [building("house") for _ in range(150)] + [building("apartment") for _ in range(50)]
+    assert problems(before, now) == ["apartments dropped from 100 to 50 (more than 10%)"]
+
+
+def test_slow_loss_is_caught():
+    """A field that vanishes 3 points a day never moves 5 points in one run."""
+    baseline, stopped = checks.measure([building() for _ in range(100)]), None
+    for day in range(1, 5):
+        now = checks.measure([building(lat=None) for _ in range(3 * day)] + [building() for _ in range(100 - 3 * day)])
+        if checks.problems(baseline, now, 0.10, 0.05):
+            stopped = day
+            break
+        baseline = checks.next_baseline(baseline, now)
+    assert stopped == 2
+
+
+def test_empty_scrape_fails():
+    assert "houses dropped from 5 to 0 (more than 10%)" in problems([building()] * 5, [])
+
+
+@pytest.fixture
+def last_good(tmp_path, monkeypatch):
+    path = tmp_path / "last-good.json"
+    monkeypatch.setattr(build, "LAST_GOOD", path)
+    return path
+
+
+def args(accept=False):
+    return argparse.Namespace(max_drop=0.10, max_missing_rise=0.05, accept=accept)
+
+
+def test_first_run_and_old_format_have_nothing_to_compare_with(last_good):
+    stats = {"xross": checks.measure([building()])}
+    assert build._safety_check(stats, args()) == stats
+    last_good.write_text(json.dumps({"operators": {"xross": {"properties": 1217, "units": 2998}}}))
+    assert build._safety_check(stats, args())["xross"]["counts"] == stats["xross"]["counts"]
+
+
+def test_failed_check_exits_unless_accepted(last_good):
+    good, bad = checks.measure([building()] * 10), checks.measure([building(lat=None)] * 10)
+    last_good.write_text(json.dumps({"operators": {"oakhouse": good, "xross": good}}))
+    with pytest.raises(SystemExit) as exc:
+        build._safety_check({"xross": bad}, args())
+    assert exc.value.code == 2
+    accepted = build._safety_check({"xross": bad}, args(accept=True))
+    assert accepted == {"oakhouse": good, "xross": bad}  # an operator that wasn't scraped keeps its figures

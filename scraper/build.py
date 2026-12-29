@@ -19,8 +19,9 @@ Outputs (all gitignored, regenerated every run):
 Only facts are published (prices, sizes, stations, amenities, links); the operators' photos and
 descriptions are copyrighted and never leave the scraper. Every room links to its page on the operator's site.
 
-The process stage exits with status 2 (writing nothing) if either operator's listing count drops
-more than --max-drop below the previous successful run, so a broken scrape never deploys.
+The process stage exits with status 2 (site data untouched) if either operator has far fewer listings, or far
+more listings with missing data, than the last good run (see checks.py), so a broken scrape never deploys.
+If the change is real, --accept lets it through and compares later runs with it.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterator
 
 import amenities as am
+import checks
 import xross
 from common import CACHE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
 from fetch import cache_path, fetch_all
@@ -128,15 +130,22 @@ def _counts(props: list[dict[str, Any]]) -> dict[str, int]:
     return {"properties": len(props), "units": sum(len(p["rooms"]) for p in props)}
 
 
-def _sanity_check(operator: str, props: list[dict[str, Any]], max_drop: float) -> None:
-    before = (read_json(LAST_GOOD) or {}).get("operators", {}).get(operator)
-    if not before:
-        return
-    for label, now in _counts(props).items():
-        if before[label] and now < before[label] * (1 - max_drop):
-            log.error("sanity check failed: %s %s dropped %d → %d (more than %.0f%%); not writing data",
-                      operator, label, before[label], now, max_drop * 100)
-            sys.exit(2)
+def _safety_check(stats: dict[str, checks.Stats], args: argparse.Namespace) -> dict[str, checks.Stats]:
+    """Exit with status 2 if the scrape looks broken next to the last good run; otherwise return what
+    the next run should be compared with."""
+    before = (read_json(LAST_GOOD) or {}).get("operators", {})
+    found = [f"{op}: {problem}" for op, now in stats.items()
+             for problem in checks.problems(before.get(op, {}), now, args.max_drop, args.max_missing_rise)]
+    if found and args.accept:
+        log.warning("safety check: accepted with --accept: %s", "; ".join(found))
+        return {**before, **stats}  # start over from this run's figures
+    if found:
+        for problem in found:
+            log.error("safety check failed: %s", problem)
+        log.error('site data not written. If the change is real, run again with --accept '
+                  '(Actions → Scrape & deploy → Run workflow → tick "accept")')
+        sys.exit(2)
+    return {**before, **{op: checks.next_baseline(before.get(op, {}), now) for op, now in stats.items()}}
 
 
 def room_class(room_type: str | None) -> str | None:
@@ -317,10 +326,6 @@ def process_stage(args: argparse.Namespace) -> None:
                 xentries = [(xid, path) for xid, path in manifest["xross"]]
                 xprops = xross.process(xentries[: args.limit] if args.limit else xentries)
 
-        if not limited:
-            _sanity_check("oakhouse", props, args.max_drop)
-            if manifest.get("xross") is not None:
-                _sanity_check("xross", xprops, args.max_drop)
         props += xprops
         n_units = sum(len(p["rooms"]) for p in props)
         write_json(CACHE_DIR / "coords.json", [[p["lat"], p["lng"]] for p in props if p["lat"] is not None])
@@ -383,6 +388,10 @@ def process_stage(args: argparse.Namespace) -> None:
                     for (group, label, icon), n in misses[:15]:
                         log.info("  %5d  %-14s %-44s icon=%s", n, group, label, icon)
 
+        scraped = [op for op in OPERATORS if manifest.get(op) is not None and not (op == "xross" and args.no_xross)]
+        baseline = None if limited else _safety_check(
+            {op: checks.measure([p for p in props if p["operator"] == op]) for op in scraped}, args)
+
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         meta = {"updated": now, "properties": len(props), "units": n_units,
                 "available": sum(1 for u in index_units if u["s"] != "f"),
@@ -404,8 +413,8 @@ def process_stage(args: argparse.Namespace) -> None:
             # Publish the generated files too, so `npm run data:pull` can fetch them from the live site
             for name in ("areas.json", "codes.json", "amenities.json", "meta.json", "buildings.json"):
                 shutil.copyfile(WEB_DATA / name, WEB_PUBLIC_DATA / name)
-            if not limited:
-                write_json(LAST_GOOD, meta, pretty=True)
+            if baseline is not None:
+                write_json(LAST_GOOD, {"updated": now, "operators": baseline}, pretty=True)
         log.info("done: %s", meta)
 
 
@@ -419,7 +428,11 @@ def main() -> None:
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between Oakhouse page requests, per worker")
     ap.add_argument("--workers", type=int, default=3, help="parallel Oakhouse page fetchers (1 = sequential)")
     ap.add_argument("--max-geocode", type=int, help="cap new Nominatim lookups this run")
-    ap.add_argument("--max-drop", type=float, default=0.10, help="sanity gate: allowed fractional drop")
+    ap.add_argument("--max-drop", type=float, default=0.10, help="safety check: allowed fractional drop in listings")
+    ap.add_argument("--max-missing-rise", type=float, default=0.05,
+                    help="safety check: allowed rise in the share of listings missing a field (0.05 = 5 points)")
+    ap.add_argument("--accept", action="store_true",
+                    help="write the data even if the safety check fails, and compare later runs with this one")
     ap.add_argument("--no-xross", action="store_true", help="skip Xross House")
     ap.add_argument("--xross-delay", type=float, default=2.0, help="seconds between x-house.co.jp detail requests, per worker")
     ap.add_argument("--xross-workers", type=int, default=1, help="Xross detail-page fetchers; keep the total near 1 req/s or the site blocks us (room lists are capped at 30/min regardless)")

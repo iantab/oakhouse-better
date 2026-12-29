@@ -7,8 +7,8 @@
 #   - "[no ci]" in the commit message → no run at all
 # Scraped listings are never committed: they live in the Pages deployment. Reference data that
 # rarely changes is committed (scraper/geocode.json, web/src/data/stations.json + lines.json).
-# Run state kept between runs lives in actions/cache: last successful counts, Xross detail pages
-# (refetched weekly, not daily) and Xross address lookups.
+# Run state kept between runs lives in actions/cache: figures from the last good run (scraper/checks.py), Xross
+# detail pages (refetched weekly, not daily) and Xross address lookups.
 name: Scrape & deploy
 
 on:
@@ -20,6 +20,10 @@ on:
         description: Scrape the listing sites (untick to just rebuild with the current live data)
         type: boolean
         default: true
+      accept:
+        description: Accept a scrape the safety check rejects (only after reading why in the failed run's log)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,12 +97,13 @@ jobs:
         run: python build.py fetch
 
       # Parses the downloaded pages, geocodes (Nominatim, GSI), finds nearest stations, maps amenities and
-      # writes the site's data. Exits non-zero if any site's listing count drops >10% vs. the last good
-      # run; the job then stops and the previous deployment stays live.
+      # writes the site's data. Exits non-zero if either site has >10% fewer listings than the last good run,
+      # or far more listings with missing data (scraper/checks.py); the job then stops and the previous
+      # deployment stays live. A manual run with "accept" ticked lets a real change through.
       - name: Parse & enrich
         if: steps.mode.outputs.scrape == 'true' || steps.pull.outcome == 'failure'
         working-directory: scraper
-        run: python build.py process
+        run: python build.py process ${{ inputs.accept && '--accept' || '' }}
 
       - name: Build site
         uses: withastro/action@v6
