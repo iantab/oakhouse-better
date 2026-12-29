@@ -7,20 +7,22 @@ Two things stop a deploy, each per operator:
 A redesigned listing page usually keeps the counts intact and only loses fields, so the second check
 is the one that catches it.
 
-The comparison uses the lowest missing share seen so far, not yesterday's. Xross detail pages are
-refetched over one to two weeks, so a field that vanished from the site disappears a few percent a day,
-and comparing with yesterday would let each step through.
+Missing shares are compared with a slow-moving low point, not with yesterday. Xross detail pages are refetched
+over one to two weeks, so a field that vanished from the site disappears a few percent a day, and comparing with
+yesterday would let each step through. The low point may rise by DRIFT a run, which absorbs ordinary change.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
-Stats = dict[str, dict[str, float]]
+Stats = dict[str, dict[str, Any]]
+DRIFT = 0.002  # 0.2 points a run
 
 
-def _share(items: list[Any], missing: Any) -> float:
-    return round(sum(map(missing, items)) / len(items), 4) if items else 0.0
+def _share(items: list[Any], missing: Any) -> float | None:
+    """Share of items for which `missing` is true; None when there are none to judge by."""
+    return round(sum(map(missing, items)) / len(items), 4) if items else None
 
 
 def measure(props: list[dict[str, Any]]) -> Stats:
@@ -44,23 +46,28 @@ def measure(props: list[dict[str, Any]]) -> Stats:
     }
 
 
-def problems(before: Stats, now: Stats, max_drop: float, max_rise: float) -> list[str]:
-    """What got much worse than the last good run; empty when the scrape is fine to deploy.
+def problems(before: Stats, now: Stats, max_drop: float, max_rise: float) -> dict[str, str]:
+    """{label: what got much worse than the last good run}; empty when the scrape is fine to deploy.
     Anything the last good run didn't record is skipped."""
-    out = []
+    out = {}
+    counts = before.get("counts", before)  # last-good.json files from before this check hold bare counts
     for label, count in now["counts"].items():
-        was = before.get("counts", {}).get(label)
+        was = counts.get(label)
         if was and count < was * (1 - max_drop):
-            out.append(f"{label} dropped from {was:.0f} to {count:.0f} (more than {max_drop:.0%})")
+            out[label] = f"{label} dropped from {was} to {count} (more than {max_drop:.0%})"
     for label, share in now["missing"].items():
         was = before.get("missing", {}).get(label)
-        if was is not None and share > was + max_rise:
-            out.append(f"{label} rose from {was:.1%} to {share:.1%} (more than {max_rise * 100:.0f} points)")
+        if was is not None and share is not None and share > was + max_rise:
+            out[label] = f"{label} rose from {was:.1%} to {share:.1%} (more than {max_rise * 100:.0f} points)"
     return out
 
 
-def next_baseline(before: Stats, now: Stats) -> Stats:
-    """What the next run is compared with: this run's counts and the lowest missing shares so far."""
-    lowest = before.get("missing", {})
-    return {"counts": now["counts"],
-            "missing": {label: min(share, lowest.get(label, share)) for label, share in now["missing"].items()}}
+def next_baseline(before: Stats, now: Stats, accepted: Iterable[str] = ()) -> Stats:
+    """What the next run is compared with. Fields in `accepted` start over from this run's share."""
+    def share(label: str) -> float | None:
+        was, current = before.get("missing", {}).get(label), now["missing"][label]
+        if was is None or current is None or label in accepted:
+            return was if current is None else current
+        return min(current, round(was + DRIFT, 4))
+
+    return {"counts": now["counts"], "missing": {label: share(label) for label in now["missing"]}}

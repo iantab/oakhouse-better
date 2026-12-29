@@ -16,7 +16,7 @@ def building(kind="house", rooms=2, **changes):
 
 
 def problems(before, now, max_drop=0.10, max_rise=0.05):
-    return checks.problems(checks.measure(before), checks.measure(now), max_drop, max_rise)
+    return list(checks.problems(checks.measure(before), checks.measure(now), max_drop, max_rise).values())
 
 
 def test_unchanged_scrape_passes():
@@ -72,6 +72,23 @@ def test_slow_loss_is_caught():
     assert stopped == 2
 
 
+def test_one_unusually_good_run_does_not_block_later_ones():
+    baseline = checks.measure([building() for _ in range(100)])
+    usual = checks.measure([building(structure=None) for _ in range(5)] + [building() for _ in range(95)])
+    for _ in range(30):
+        assert not checks.problems(baseline, usual, 0.10, 0.05)
+        baseline = checks.next_baseline(baseline, usual)
+    assert baseline["missing"]["buildings without structure"] == 0.05
+
+
+def test_share_of_nothing_is_unknown():
+    no_houses, houses = checks.measure([building("apartment")] * 20), checks.measure([building(contract_fee=None)] * 20)
+    label = "share-house rooms without a contract fee"
+    assert no_houses["missing"][label] is None
+    assert label not in checks.problems(no_houses, houses, 0.10, 0.05)
+    assert checks.next_baseline(houses, no_houses)["missing"][label] == 1.0
+
+
 def test_empty_scrape_fails():
     assert "houses dropped from 5 to 0 (more than 10%)" in problems([building()] * 5, [])
 
@@ -87,18 +104,27 @@ def args(accept=False):
     return argparse.Namespace(max_drop=0.10, max_missing_rise=0.05, accept=accept)
 
 
-def test_first_run_and_old_format_have_nothing_to_compare_with(last_good):
+def test_first_run_has_nothing_to_compare_with(last_good):
     stats = {"xross": checks.measure([building()])}
     assert build._safety_check(stats, args()) == stats
-    last_good.write_text(json.dumps({"operators": {"xross": {"properties": 1217, "units": 2998}}}))
-    assert build._safety_check(stats, args())["xross"]["counts"] == stats["xross"]["counts"]
+
+
+def test_old_format_still_guards_the_room_count(last_good):
+    last_good.write_text(json.dumps({"operators": {"xross": {"properties": 200, "units": 200}}}))
+    build._safety_check({"xross": checks.measure([building()] * 100)}, args())
+    with pytest.raises(SystemExit):
+        build._safety_check({"xross": checks.measure([building()] * 50)}, args())
 
 
 def test_failed_check_exits_unless_accepted(last_good):
-    good, bad = checks.measure([building()] * 10), checks.measure([building(lat=None)] * 10)
+    good = checks.measure([building()] * 100)
+    bad = checks.measure([building(lat=None)] * 100 + [building(size_m2=None)] * 4)
     last_good.write_text(json.dumps({"operators": {"oakhouse": good, "xross": good}}))
     with pytest.raises(SystemExit) as exc:
         build._safety_check({"xross": bad}, args())
     assert exc.value.code == 2
     accepted = build._safety_check({"xross": bad}, args(accept=True))
-    assert accepted == {"oakhouse": good, "xross": bad}  # an operator that wasn't scraped keeps its figures
+    assert accepted["oakhouse"] == good  # an operator that wasn't scraped keeps its figures
+    missing = accepted["xross"]["missing"]
+    assert missing["buildings without coordinates"] == bad["missing"]["buildings without coordinates"]
+    assert missing["rooms without a size"] == checks.DRIFT  # it passed, so accepting doesn't reset it

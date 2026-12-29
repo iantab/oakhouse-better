@@ -134,18 +134,18 @@ def _safety_check(stats: dict[str, checks.Stats], args: argparse.Namespace) -> d
     """Exit with status 2 if the scrape looks broken next to the last good run; otherwise return what
     the next run should be compared with."""
     before = (read_json(LAST_GOOD) or {}).get("operators", {})
-    found = [f"{op}: {problem}" for op, now in stats.items()
-             for problem in checks.problems(before.get(op, {}), now, args.max_drop, args.max_missing_rise)]
-    if found and args.accept:
-        log.warning("safety check: accepted with --accept: %s", "; ".join(found))
-        return {**before, **stats}  # start over from this run's figures
-    if found:
-        for problem in found:
-            log.error("safety check failed: %s", problem)
+    found = {op: checks.problems(before.get(op, {}), now, args.max_drop, args.max_missing_rise) for op, now in stats.items()}
+    for op, problems in found.items():
+        for problem in problems.values():
+            if args.accept:
+                log.warning("safety check: accepting %s: %s", op, problem)
+            else:
+                log.error("safety check failed: %s: %s", op, problem)
+    if any(found.values()) and not args.accept:
         log.error('site data not written. If the change is real, run again with --accept '
                   '(Actions → Scrape & deploy → Run workflow → tick "accept")')
         sys.exit(2)
-    return {**before, **{op: checks.next_baseline(before.get(op, {}), now) for op, now in stats.items()}}
+    return {**before, **{op: checks.next_baseline(before.get(op, {}), now, found[op]) for op, now in stats.items()}}
 
 
 def room_class(room_type: str | None) -> str | None:
