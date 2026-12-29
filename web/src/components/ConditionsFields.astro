@@ -3,14 +3,17 @@
 // URL by syncFormFromUrl() in lib/form.ts; area/station/line picks are carried as hidden inputs.
 // Each checkbox's [data-count] shows how many rooms it would give (showFacets() in lib/facets.ts).
 import { getData } from '../lib/data';
-import { OPERATORS } from '../lib/filter';
+import { OPERATORS, typeOf } from '../lib/filter';
 import Chevron from './Chevron.astro';
 
 interface Props {
   compact?: boolean;
 }
 const { compact = false } = Astro.props;
-const { amenities } = getData();
+const { amenities, index } = getData();
+/** Whether any listing is of a type we have no option for (a category the operator has just added). */
+const buildings = new Map(index.properties.map((p) => [p.id, p]));
+const hasOther = index.units.some((u) => typeOf(buildings.get(u.p)!, u) === 'other');
 // Shown next to the price instead of in the Contract group (they're cost questions).
 const COST_KEYS = ['no_key_money', 'no_deposit'];
 const costToggles = COST_KEYS.map((key) => amenities.items.find((a) => a.key === key)).filter((a) => a != null);
@@ -80,6 +83,9 @@ const ages = [5, 10, 15, 20, 25, 30];
       <label class="label"><input class="input" type="checkbox" name="type" value="social" /> Social residence <span class="count" data-count></span></label>
       <label class="label"><input class="input" type="checkbox" name="type" value="flexapt" /> <span>Furnished apartment <span class="text-muted-foreground">(flexible lease)</span> <span class="count" data-count></span></span></label>
       <label class="label"><input class="input" type="checkbox" name="type" value="apartment" /> <span>Apartment <span class="text-muted-foreground">(standard lease)</span> <span class="count" data-count></span></span></label>
+      <label class="label"><input class="input" type="checkbox" name="type" value="house" /> <span>Detached house <span class="text-muted-foreground">(standard lease)</span> <span class="count" data-count></span></span></label>
+      <label class="label"><input class="input" type="checkbox" name="type" value="hotel" /> Hotel stay <span class="count" data-count></span></label>
+      {hasOther && <label class="label"><input class="input" type="checkbox" name="type" value="other" /> Other <span class="count" data-count></span></label>}
     </div>
   </fieldset>
 

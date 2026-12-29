@@ -5,8 +5,8 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
-import { CATEGORY_LABELS, OPERATORS } from '../../lib/filter';
-import { plural, yen } from '../../lib/format';
+import { categoryLabel, OPERATORS } from '../../lib/filter';
+import { plural, roomName, yen } from '../../lib/format';
 import { icon } from '../../lib/icons';
 import type { Building, BuildingRoom } from '../../lib/types';
 
@@ -65,7 +65,7 @@ const crumbs = (b.area ?? [])
   .filter((c, i, all) => i === 0 || c.label !== all[i - 1].label);
 
 const roomDetails = (r: BuildingRoom) => Boolean(r.am?.length || r.fees?.length || r.plan || r.occ || r.fee != null);
-const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ?? b.prefecture ?? 'Japan'}: ${plural(rooms.length, 'room')}${from != null ? `, from ${yen(from)} per month` : ''}.`;
+const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ?? 'Japan'}: ${plural(rooms.length, 'room')}${from != null ? `, from ${yen(from)} per month` : ''}.`;
 ---
 
 <Base title={b.name} description={description}>
@@ -77,7 +77,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
     <div class="flex min-w-0 flex-col gap-4">
       <section class="card">
         <header>
-          <p class="kind">{CATEGORY_LABELS[b.category] ?? b.category} · {op.name}{b.ward ? ` · ${b.ward}` : ''}</p>
+          <p class="kind">{categoryLabel(b.category)} · {op.name}{b.ward ? ` · ${b.ward}` : ''}</p>
           <h1>{b.name}</h1>
           {
             (b.address || b.address_ja) && (
@@ -162,7 +162,7 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
                       </td>
                       <td>
                         <a class="unit-link" href={r.url} target="_blank" rel="noopener">
-                          {r.number}
+                          {roomName(r.number)}
                           <Fragment set:html={icon('ext', 12, 'ext-icon')} />
                         </a>
                         {r.gender && <div class="mt-1"><span class={`badge gender-${r.gender}`}>{r.gender === 'women' ? 'Women only' : 'Men only'}</span></div>}
