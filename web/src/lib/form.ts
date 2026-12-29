@@ -36,6 +36,15 @@ export function setupPicker(form: HTMLFormElement, base: string, fields: string[
   return () => history.replaceState(null, '', location.pathname + query());
 }
 
+/** Point the List | Map switch (ViewSwitch.astro) at the same search in the other view. */
+export function syncViewSwitch(params: URLSearchParams) {
+  const link = document.querySelector<HTMLAnchorElement>('a[data-view-link]');
+  if (!link) return;
+  const search = new URLSearchParams(params);
+  search.delete('page');
+  link.search = search.toString();
+}
+
 /** Prefill inputs from `params` and carry the area/station/line picks along as hidden inputs. */
 export function syncFormFromUrl(form: HTMLFormElement, params: URLSearchParams) {
   // A greyed-out box ticked from the URL would be disabled, and FormData would drop it

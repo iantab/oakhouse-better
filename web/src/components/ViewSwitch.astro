@@ -1,0 +1,25 @@
+---
+// List | Map switch on the results and map pages. The page's script keeps the link on the current search
+// with syncViewSwitch() in lib/form.ts.
+interface Props {
+  current: 'list' | 'map';
+}
+const { current } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const views = [
+  { key: 'list', label: 'List', href: `${base}results/` },
+  { key: 'map', label: 'Map', href: `${base}map/` },
+];
+---
+
+<nav class="button-group" aria-label="View">
+  {
+    views.map((v) =>
+      v.key === current ? (
+        <a class="btn" data-size="sm" aria-current="page">{v.label}</a>
+      ) : (
+        <a class="btn" data-size="sm" data-variant="outline" href={v.href} data-view-link>{v.label}</a>
+      ),
+    )
+  }
+</nav>
