@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "vitest run",
     "astro": "astro",
     "data:pull": "node scripts/data-pull.mjs"
   },
@@ -22,6 +23,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.19.2",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

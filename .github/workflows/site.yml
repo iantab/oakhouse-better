@@ -35,7 +35,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     # Oakhouse and Xross scrape in parallel; Xross's room lists are capped at 30/min, so a run takes ~1 h
     timeout-minutes: 180
