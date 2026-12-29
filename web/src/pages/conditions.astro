@@ -23,6 +23,8 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       <h1>Narrow it down</h1>
       <p>Searching: <strong class="text-foreground" id="location">Anywhere</strong> · <a class="link" id="change-link" href={`${base}search/area/`}>change</a></p>
     </header>
+    {/* Picked on the results page; passed through so "change" and the breadcrumbs don't lose it */}
+    <input type="hidden" name="sort" />
     <section>
       <ConditionsFields />
     </section>
@@ -34,7 +36,7 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
 </Base>
 
 <script>
-  import { describeLocation, formToParams, pickerUrl, setupFilterForm } from '../lib/form';
+  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm } from '../lib/form';
   import { loadIndex, parseQuery } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { num, plural } from '../lib/format';
@@ -46,11 +48,13 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   setupFilterForm(form, params);
 
   document.getElementById('location')!.textContent = describeLocation(params, lines);
-  for (const id of ['back-link', 'change-link']) (document.getElementById(id) as HTMLAnchorElement).href = pickerUrl(base, params);
 
   const count = document.getElementById('match-count')!;
   const detail = document.getElementById('match-detail')!;
   async function update() {
+    // The location links carry the conditions set so far
+    const picker = pickerUrl(base, formToParams(form));
+    for (const id of ['back-link', 'change-link']) (document.getElementById(id) as HTMLAnchorElement).href = picker;
     try {
       const facets = showFacets(form, await loadIndex(base), parseQuery(formToParams(form)));
       count.textContent = num(facets.rooms);
@@ -62,7 +66,7 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   form.addEventListener('change', update);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    location.href = `${base}results/?${formToParams(form)}`;
+    location.href = `${base}results/${queryString(formToParams(form))}`;
   });
   update();
 </script>

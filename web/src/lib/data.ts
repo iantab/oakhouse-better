@@ -85,7 +85,8 @@ export function linesWithListings(maxWalk = 20) {
         const stations = byLine.get(lineId) ?? new Map<string, LineStation>();
         byLine.set(lineId, stations);
         const entry = stations.get(name) ?? { ids: [], name, properties: 0, units: 0 };
-        entry.ids = [...new Set([...entry.ids, ...osmIds])];
+        // Sorted, so a station has the same ids (and picker value) under each of its lines
+        entry.ids = [...new Set([...entry.ids, ...osmIds])].sort((a, b) => a - b);
         entry.properties += 1;
         entry.units += unitCounts.get(p.id) ?? 0;
         stations.set(name, entry);
