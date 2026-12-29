@@ -118,7 +118,8 @@
   .room-table tr.room-more summary { @apply w-fit cursor-pointer text-xs text-muted-foreground hover:text-foreground; }
   .room-detail { @apply mt-2 flex flex-col gap-3 rounded-md bg-muted/40 p-3; }
   .room-table tbody.is-full td { @apply text-muted-foreground; }
-  /* Full rooms stay hidden until "Show full rooms" is ticked (pure CSS, so no flash on load) */
+  /* Full rooms stay hidden until "Show full rooms" is ticked (pure CSS, so no flash on load). A building
+     with only full rooms has no such box, and shows them all. */
   .rooms-panel:has(#show-full:not(:checked)) tbody[data-status='full'] { display: none; }
 
   @media (max-width: 860px) {
