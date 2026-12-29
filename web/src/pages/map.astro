@@ -47,6 +47,9 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
           <button class="btn filter-toggle" data-variant="outline" data-size="sm" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
         </div>
       </div>
+      <p class="mb-3 text-sm text-muted-foreground" id="unplaced" hidden>
+        <span id="unplaced-count"></span> the map can't show, because the exact location isn't known. <a class="link" href={`${base}results/`} data-view-link>See them in the list</a>
+      </p>
       <div id="map" class="map-canvas"></div>
     </section>
   </div>
@@ -57,7 +60,7 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   import { loadIndex, parseQuery, search } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { plural } from '../lib/format';
-  import { createMap, type BuildingMap } from '../lib/map';
+  import { createMap, hasLocation, type BuildingMap } from '../lib/map';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
@@ -87,6 +90,9 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       const { groups, unitCount } = search(index, q);
       map?.setGroups(groups);
       count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
+      const unplaced = groups.filter((g) => !hasLocation(g.prop)).length;
+      document.getElementById('unplaced')!.hidden = !unplaced;
+      document.getElementById('unplaced-count')!.textContent = `Includes ${plural(unplaced, 'building')}`;
       showFacets(form, index, q);
     } catch (err) {
       count.textContent = 'Could not load listings';
