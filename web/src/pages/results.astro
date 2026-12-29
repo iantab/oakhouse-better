@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import ConditionsFields from '../components/ConditionsFields.astro';
 import StaleNotice from '../components/StaleNotice.astro';
+import ViewSwitch from '../components/ViewSwitch.astro';
 import { getData } from '../lib/data';
 
 const base = import.meta.env.BASE_URL;
@@ -45,15 +46,18 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
           <h1 class="text-2xl font-semibold tracking-tight" id="headline">Loading listings…</h1>
           <p class="text-sm text-muted-foreground" id="subline"></p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <ViewSwitch current="list" />
           <button class="btn filter-toggle" data-variant="outline" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
-          <label class="label" for="sort">Sort</label>
-          <select class="select" id="sort">
-            <option value="price">Lowest price</option>
-            <option value="walk">Shortest walk</option>
-            <option value="available">Available soonest</option>
-            <option value="size">Largest room</option>
-          </select>
+          <div class="flex items-center gap-2">
+            <label class="label" for="sort">Sort</label>
+            <select class="select" id="sort">
+              <option value="price">Lowest price</option>
+              <option value="walk">Shortest walk</option>
+              <option value="available">Available soonest</option>
+              <option value="size">Largest room</option>
+            </select>
+          </div>
         </div>
       </div>
       <div class="flex flex-col gap-4" id="results" data-amenities={JSON.stringify(amenityLabels)}></div>
@@ -63,7 +67,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 </Base>
 
 <script>
-  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl } from '../lib/form';
+  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
   import { CATEGORY_LABELS, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { esc, plural, yen } from '../lib/format';
@@ -173,6 +177,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     (document.getElementById('loc-link') as HTMLAnchorElement).href = picker;
     (document.getElementById('change-link') as HTMLAnchorElement).href = picker;
     (document.getElementById('cond-link') as HTMLAnchorElement).href = `${base}conditions/${queryString(params)}`;
+    syncViewSwitch(params);
   }
 
   /** Show the results for `params`. Filter and sort changes replace the history entry, so Back leaves the

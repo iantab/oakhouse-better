@@ -4,6 +4,11 @@
 import Base from '../layouts/Base.astro';
 import ConditionsFields from '../components/ConditionsFields.astro';
 import StaleNotice from '../components/StaleNotice.astro';
+import ViewSwitch from '../components/ViewSwitch.astro';
+import { getData } from '../lib/data';
+
+const base = import.meta.env.BASE_URL;
+const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]));
 ---
 
 <Base title="Map" description="Every Oakhouse and Xross House listing on a map of Japan, with the same filters as search.">
@@ -11,11 +16,14 @@ import StaleNotice from '../components/StaleNotice.astro';
 
   <div class="map-layout">
     <aside id="filters">
-      <form class="card" data-size="sm" id="filter-form">
+      <form class="card" data-size="sm" id="filter-form" data-lines={JSON.stringify(lineNames)}>
         <header>
           <h2>Filters</h2>
+          <p>Location: <strong class="text-foreground" id="location">Anywhere</strong> · <a class="link" id="change-link" href={`${base}search/area/`}>change</a></p>
           <p>The map updates as you change them.</p>
         </header>
+        {/* The map has no order, but switching back to the list should keep the one picked there */}
+        <input type="hidden" name="sort" />
         <section>
           <ConditionsFields compact />
         </section>
@@ -31,9 +39,10 @@ import StaleNotice from '../components/StaleNotice.astro';
           <h1 class="text-xl font-semibold tracking-tight">Map</h1>
           <span class="badge" data-variant="secondary" id="count" aria-live="polite">Loading listings…</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="legend"><span class="dot dot-o"></span>Oakhouse</span>
           <span class="legend"><span class="dot dot-x"></span>Xross House</span>
+          <ViewSwitch current="map" />
           <button class="btn filter-toggle" data-variant="outline" data-size="sm" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
         </div>
       </div>
@@ -43,27 +52,39 @@ import StaleNotice from '../components/StaleNotice.astro';
 </Base>
 
 <script>
-  import { formToParams, queryString, setupFilterForm, syncFormFromUrl } from '../lib/form';
+  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
   import { loadIndex, parseQuery, search } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { plural } from '../lib/format';
-  import { createMap } from '../lib/map';
+  import { createMap, type BuildingMap } from '../lib/map';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
   const count = document.getElementById('count')!;
   const initial = new URLSearchParams(location.search);
+  const lines = new Map(Object.entries(JSON.parse(form.dataset.lines ?? '{}')) as [string, string][]);
   setupFilterForm(form, initial);
 
-  const map = createMap(document.getElementById('map')!, base);
+  const canvas = document.getElementById('map')!;
+  let map: BuildingMap | null = null;
+  try {
+    map = createMap(canvas, base);
+  } catch (err) {
+    // No WebGL (hardware acceleration off, an old device): the filters and the list still work
+    canvas.innerHTML = '<p class="p-6 text-sm text-muted-foreground">Your browser couldn\'t start the map. Use <strong>List</strong> above to see the same listings.</p>';
+    console.error(err);
+  }
   const indexP = loadIndex(base);
 
   async function update(params: URLSearchParams) {
+    document.getElementById('location')!.textContent = describeLocation(params, lines);
+    (document.getElementById('change-link') as HTMLAnchorElement).href = pickerUrl(base, params);
+    syncViewSwitch(params);
     try {
       const index = await indexP;
       const q = parseQuery(params);
       const { groups, unitCount } = search(index, q);
-      map.setGroups(groups);
+      map?.setGroups(groups);
       count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
       showFacets(form, index, q);
     } catch (err) {
@@ -80,11 +101,15 @@ import StaleNotice from '../components/StaleNotice.astro';
 
   form.addEventListener('change', fromForm);
   form.addEventListener('submit', (e) => e.preventDefault());
-  // "Clear filters": back to the defaults (the reset event fires before the inputs change)
-  form.addEventListener('reset', () => setTimeout(() => {
-    syncFormFromUrl(form, new URLSearchParams());
-    fromForm();
-  }));
+  // "Clear filters": back to the defaults (the reset event fires before the inputs change). The list's sort
+  // order isn't a filter, so it stays.
+  form.addEventListener('reset', () => {
+    const sort = formToParams(form).get('sort');
+    setTimeout(() => {
+      syncFormFromUrl(form, new URLSearchParams(sort ? { sort } : {}));
+      fromForm();
+    });
+  });
 
   update(initial);
 </script>
