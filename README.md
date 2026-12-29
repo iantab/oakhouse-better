@@ -47,6 +47,16 @@ python build.py              # full run, about an hour
 python build.py --help       # more options (download only, re-parse only, skip a site…)
 ```
 
+## Tests
+
+```sh
+pip install -r scraper/requirements-dev.txt && python -m pytest scraper/tests   # parsers and the safety check
+cd web && npm test && npm run check                                             # search filters, types
+```
+
+They run on every pull request and before each deploy. The parser tests use hand-written pages in
+`scraper/tests/pages`; when a site changes its layout, update those along with the parser.
+
 ## Stations and addresses
 
 Station and line data (from OpenStreetMap) and Oakhouse addresses (from Nominatim) are committed, because they
