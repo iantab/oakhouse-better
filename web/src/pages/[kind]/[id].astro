@@ -3,6 +3,7 @@
 // photos and descriptions are theirs, so each room links to its own page on the operator's site instead.
 import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
+import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
 import { CATEGORY_LABELS, OPERATORS } from '../../lib/filter';
 import { plural, yen } from '../../lib/format';
@@ -67,6 +68,8 @@ const description = `${CATEGORY_LABELS[b.category] ?? b.category} in ${b.ward ??
 
 <Base title={b.name} description={description}>
   <Breadcrumb items={[{ label: 'Home', href: base }, ...crumbs, { label: b.name, current: true }]} />
+
+  <StaleNotice />
 
   <div class="building-layout">
     <div class="flex min-w-0 flex-col gap-4">
