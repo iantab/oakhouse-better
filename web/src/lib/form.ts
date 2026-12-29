@@ -52,7 +52,7 @@ export function syncFormFromUrl(form: HTMLFormElement, params: URLSearchParams) 
       el.checked = q.types.includes(el.value); // maps old type values (oakapt → flexapt)
     } else if (el.type === 'checkbox') {
       el.checked = values.includes(el.value);
-    } else if (el.type === 'hidden') {
+    } else if (el.type === 'hidden' || el.type === 'date') {
       el.value = values[0] ?? '';
     }
   }
