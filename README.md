@@ -60,7 +60,8 @@ They run on every pull request and before each deploy. The parser tests use hand
 ## Stations and addresses
 
 Station and line data (from OpenStreetMap) and Oakhouse addresses (from Nominatim) are committed, because they
-rarely change. Refresh them every few months, or when a site opens in a new area:
+rarely change. The daily scrape remembers the addresses it looks up in between. Refresh the committed files every few
+months, or when a site opens in a new area:
 
 ```sh
 cd scraper
