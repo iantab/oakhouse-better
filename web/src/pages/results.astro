@@ -68,9 +68,9 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
 <script>
   import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
-  import { CATEGORY_LABELS, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
+  import { categoryLabel, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
-  import { esc, plural, yen } from '../lib/format';
+  import { esc, plural, roomName, yen } from '../lib/format';
   import { icon } from '../lib/icons';
   import type { IndexUnit, SearchIndex } from '../lib/types';
 
@@ -97,7 +97,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     const gender = u.am.includes(genderIdx.w) ? ['women', 'Women only'] : u.am.includes(genderIdx.m) ? ['men', 'Men only'] : null;
     return `<tr class="${u.s === 'f' ? 'is-full' : ''}"${extra ? ' data-extra hidden' : ''}>
       <td><span class="badge status-${cls}">${label}</span>${when}</td>
-      <td>${ext(u.l, esc(u.n), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}</td>
+      <td>${ext(u.l, esc(roomName(u.n)), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}</td>
       <td class="num"><strong>${yen(price(u))}</strong>${u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
       <td class="num">${u.sz != null ? `${u.sz}㎡` : '—'}</td>
       <td class="num">${u.f != null ? `${u.f}F` : '—'}</td>
@@ -114,7 +114,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     const more = g.units.length - UNITS_SHOWN;
     return `<article class="card prop-card" data-href="${page}">
       <header>
-          <p class="kind">${esc(CATEGORY_LABELS[p.c] ?? p.c)} · ${op.name}${p.w ? ` · ${esc(p.w)}` : ''}</p>
+          <p class="kind">${esc(categoryLabel(p.c))} · ${op.name}${p.w ? ` · ${esc(p.w)}` : ''}</p>
           <h3><a href="${page}">${esc(p.n)}</a></h3>
           ${st ? `<p class="meta">${icon('train', 14, 'meta-icon')}<span>${st}</span></p>` : ''}
           <p class="links">${p.h ? ext(p.h, `View on ${op.site}`, 'link') : ''}${maps ? ` ${ext(maps, `${icon('pin', 14, 'meta-icon')}Show on Google Maps`, 'link')}` : ''}</p>

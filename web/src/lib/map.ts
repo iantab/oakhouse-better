@@ -5,7 +5,7 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 can't find its worker inside a bundle; Vite emits it as a file and gives us the URL
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { CATEGORY_LABELS, OPERATORS, price, type Group } from './filter';
+import { categoryLabel, OPERATORS, price, type Group } from './filter';
 import { esc, plural, yen } from './format';
 import { icon } from './icons';
 import type { IndexProperty } from './types';
@@ -47,7 +47,7 @@ export function toGeoJSON(groups: Group[], base: string): FeatureCollection<Poin
         id: p.id,
         op: p.o,
         name: p.n,
-        kind: `${CATEGORY_LABELS[p.c] ?? p.c} · ${OPERATORS[p.o].name}`,
+        kind: `${categoryLabel(p.c)} · ${OPERATORS[p.o].name}`,
         rooms: g.units.length,
         from: prices.length ? Math.min(...prices) : null,
         station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${p.st[0][1]} min walk` : ''}` : '',

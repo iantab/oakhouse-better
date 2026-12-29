@@ -14,7 +14,7 @@ export interface IndexProperty {
   id: number;
   o: Operator;
   k: 'h' | 'a';
-  /** Listing category, e.g. SHAREHOUSE (see TYPE_OF in filter.ts). */
+  /** Listing category, e.g. SHAREHOUSE (see typeOf in filter.ts). */
   c: string;
   n: string;
   /** Area path: prefecture / region / ward slugs. */

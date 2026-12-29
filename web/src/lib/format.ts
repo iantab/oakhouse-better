@@ -12,3 +12,6 @@ export const yen = (n: number | null | undefined) => (n == null ? '—' : `¥${n
 
 /** "1 room", "1,204 rooms", "2 properties" (pass the plural when it isn't just +s). */
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
+
+/** A room's number; houses let as a whole are listed with just a dash. */
+export const roomName = (number: string) => (number === '-' ? 'Whole house' : number);

@@ -42,23 +42,41 @@ export const PAGE_SIZE = 20;
 
 /** Listing category → Type filter value. Types are by product, so both operators' flexible-lease
  *  furnished apartments share one type; the Operator filter tells them apart. */
-export const TYPE_OF: Record<string, string> = {
+const TYPE_OF: Record<string, string> = {
   SHAREHOUSE: 'share',
   'SOCIAL RESIDENCE': 'social',
   'OAKHOUSE APARTMENT': 'flexapt',
   'FURNISHED APARTMENT': 'flexapt',
   APARTMENT: 'apartment',
+  'DETACHED HOUSE': 'house',
+  'HOTEL STAY': 'hotel',
 };
+
+/** A room's Type filter value; 'other' when Oakhouse adds a category we don't know yet. */
+export function typeOf(p: Pick<IndexProperty, 'c'>, u: Pick<IndexUnit, 'rc'>): string {
+  const category = p.c.toUpperCase();
+  // Mixed buildings: share-house rooms have a room class, the apartments don't
+  if (category === 'APART & SHAREHOUSE') return u.rc ? 'share' : 'flexapt';
+  return TYPE_OF[category] ?? 'other';
+}
+
 /** Type values from older links. */
 const TYPE_ALIASES: Record<string, string> = { oakapt: 'flexapt' };
 
-export const CATEGORY_LABELS: Record<string, string> = {
+const CATEGORY_LABELS: Record<string, string> = {
   SHAREHOUSE: 'Share house',
   'SOCIAL RESIDENCE': 'Social residence',
   'OAKHOUSE APARTMENT': 'Furnished apartment',
   'FURNISHED APARTMENT': 'Furnished apartment',
   APARTMENT: 'Apartment',
+  'APART & SHAREHOUSE': 'Share house & apartments',
+  'DETACHED HOUSE': 'Detached house',
+  'HOTEL STAY': 'Hotel stay',
 };
+
+/** A building's category in words. New categories show as the operator writes them, without the capitals. */
+export const categoryLabel = (c: string) =>
+  CATEGORY_LABELS[c.toUpperCase()] ?? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase();
 
 export const OPERATORS: Record<Operator, { name: string; site: string; url: string }> = {
   o: { name: 'Oakhouse', site: 'oakhouse.jp', url: 'https://www.oakhouse.jp/eng/' },
@@ -193,7 +211,7 @@ export const price = (u: IndexUnit) => u.t ?? u.r;
 /** Every filter group a room must pass, besides the location picks (see eachCandidate). */
 export const FILTERS: Filter<any>[] = [
   anyOf('op', (q) => q.ops, ({ p }) => p.o),
-  anyOf('type', (q) => q.types, ({ p }) => TYPE_OF[p.c] ?? 'other'),
+  anyOf('type', (q) => q.types, ({ p, u }) => typeOf(p, u)),
   anyOf('struct', (q) => q.struct, ({ p }) => p.b ?? 'none'),
   buildingAge,
   bound('walk', (c) => c.walk),
