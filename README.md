@@ -58,7 +58,7 @@ python build.py      # looks up addresses for new listings
 python stations.py   # rebuilds stations.json and lines.json
 ```
 
-Then commit `scraper/geocode.json`, `scraper/xross-geocode.json` and `web/src/data/{stations,lines}.json`.
+Then commit `scraper/geocode.json` and `web/src/data/{stations,lines}.json`.
 
 ## Crawling politely
 
@@ -77,4 +77,4 @@ Then commit `scraper/geocode.json`, `scraper/xross-geocode.json` and `web/src/da
 ## Credits
 
 Station data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL). Oakhouse addresses:
-Nominatim (OSM). Xross House locations: [GSI Japan](https://msearch.gsi.go.jp/) address search.
+Nominatim (OSM).

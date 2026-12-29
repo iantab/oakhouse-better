@@ -2,8 +2,8 @@
 
 Follows x-house.co.jp's robots.txt: listing URLs come from the sitemap, and only the English detail
 pages (/en/sharehouse/…) and each property's room list (/ajax/load_more_rooms) are fetched. The map
-and search endpoints that robots.txt closes to crawlers are never used. Coordinates come from GSI's
-address search (国土地理院) on the full street address in the page's map embed.
+and search endpoints that robots.txt closes to crawlers are never used. Coordinates come from the
+detail page's map embed.
 
 Detail pages change rarely, so they're cached gzipped in .cache/xross/detail and refetched after
 7–14 days (spread by id so the refreshes don't all land on one day); CI keeps that folder in
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import json
 import queue
 import re
 import threading
@@ -25,24 +26,23 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote
 
 import httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from common import CACHE_DIR, SCRAPER_DIR, TOOL_UA, PoliteClient, log, read_json, setup_logging, write_json
+from common import CACHE_DIR, PoliteClient, log, setup_logging
 
 XROSS_URL = "https://x-house.co.jp"
 ID_OFFSET = 100_000  # Xross ids share the site's /{kind}/{id}/ routes with Oakhouse ids
 DETAIL_CACHE = CACHE_DIR / "xross" / "detail"
 ROOMS_CACHE = CACHE_DIR / "xross" / "rooms"
-GEO_FILE = SCRAPER_DIR / "xross-geocode.json"
-GSI_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch"
 ROOMS_INTERVAL_S = 2.1  # /ajax/load_more_rooms allows 30 requests/minute per IP; stay just under it
 
 _PATH_RE = re.compile(r"<loc>https://x-house\.co\.jp/(sharehouse/([a-z-]+)/city/([a-z-]+)/xross-(\d+))/</loc>")
 _TOKEN_RE = re.compile(r'<meta name="csrf-token" content="([^"]+)"')
-_EMBED_RE = re.compile(r"maps\?output=embed&(?:amp;)?q=([^&\"]+)")
+_EMBED_RE = re.compile(r"maps\?output=embed&(?:amp;)?q=(-?\d+\.\d+),(-?\d+\.\d+)")
+_LAYOUT_MARK = 'id="overview"'  # the "Property overview" section parse_xross reads; pages cached before Xross's
+                               # December 2026 redesign don't have it
 _DATE_RE = re.compile(r"(\d{4})[/-](\d{2})[/-](\d{2})")
 _NUM_RE = re.compile(r"[\d,]+(?:\.\d+)?")
 _AGE_RE = re.compile(r"(\d+)\s*to\s*(\d+)\s*years")
@@ -60,8 +60,6 @@ TOKYO_REGIONS = {
 TAMA_REGION = ("kichijoji-tachikawa-koganei-machida", "Kichijoji - Tachikawa - Koganei - Machida")
 # Xross slug → Oakhouse slug where they differ
 SLUG_ALIASES = {"chuo": "chuou", "koto": "koutou", "higashikurume": "higasikurume", "niiza": "niza"}
-# The English pages' machine translation of バス (bath) and リビング (living room)
-CATEGORY_FIXES = {"Bus": "Bath", "Living": "Living room"}
 
 
 def _text(node: LexborNode | None) -> str:
@@ -74,15 +72,16 @@ def _yen(text: str) -> int | None:
 
 
 def _br_split(node: LexborNode) -> list[str]:
-    """Text of each <br>-separated line of a node (inline tags like <span> stay on their line)."""
+    """Text of each <br>-separated line of a node, without <small> notes (other inline tags stay on their line)."""
     inner = re.sub(r"^<[^>]+>|</[^>]+>$", "", node.html or "")
+    inner = re.sub(r"<small\b.*?</small>", "", inner, flags=re.S)
     parts = re.split(r"<br\s*/?>", inner)
-    return [" ".join(LexborHTMLParser(f"<p>{p}</p>").css_first("p").text().split()) for p in parts]
+    return [" ".join(LexborHTMLParser(f"<div>{p}</div>").css_first("div").text().split()) for p in parts]
 
 
 def _lines(node: LexborNode | None) -> list[str]:
-    """Cell contents split into items: <li>s if there are any, else <br>-separated lines. Each <li>
-    holds "Label<br>longer note", so only its first line is kept."""
+    """Cell contents split into items: <li>s if there are any, else <br>-separated lines. An item can carry a
+    longer note, after a <br> or in a <small>, so only its first line is kept."""
     if node is None:
         return []
     lis = node.css("li")
@@ -226,13 +225,15 @@ class Fetcher:
         # Stagger refreshes over max_age..2*max_age days so they don't all expire together
         max_age_s = self.detail_max_age_d * 86400 * (1 + (xid % 7) / 7)
         if cached.exists() and time.time() - cached.stat().st_mtime < max_age_s:
-            return _read_gz(cached)
+            html = _read_gz(cached)
+            if _LAYOUT_MARK in html:
+                return html
         resp = self.client.get(f"{XROSS_URL}/en/{path}/")
         if resp.status_code == 404:
             log.info("xross %d is gone (404)", xid)
             return None
         resp.raise_for_status()
-        if 'class="c-ttl03"' not in resp.text:
+        if _LAYOUT_MARK not in resp.text:
             raise _blocked(xid, "detail page", resp)
         self._token(resp.text)
         _write_gz(cached, resp.text)
@@ -351,105 +352,37 @@ def fetch_all(delay: float = 2.0, detail_max_age_d: float = 7, limit: int | None
             f.close()
 
 
-class AddressGeocoder:
-    """Japanese street address → (lat, lng) via GSI, cached in the committed scraper/xross-geocode.json."""
-
-    def __init__(self) -> None:
-        self.cache: dict[str, list[float] | None] = read_json(GEO_FILE, {})
-        self.client: PoliteClient | None = None
-        self.new = 0
-
-    def lookup_all(self, addresses: list[str]) -> None:
-        """Look up every address not cached yet, logging progress (the first run has ~1,000)."""
-        todo = sorted({a for a in addresses if a not in self.cache})
-        if not todo:
-            log.info("GSI: all %d addresses already cached", len(set(addresses)))
-            return
-        log.info("GSI: %d new addresses to geocode (~%.0f min)", len(todo), len(todo) * 0.5 / 60)
-        start = time.monotonic()
-        for i, address in enumerate(todo, 1):
-            self.lookup(address)
-            if i % 100 == 0 and i < len(todo):
-                left = (time.monotonic() - start) / i * (len(todo) - i)
-                log.info("GSI geocoded %d/%d new addresses (~%.0fs left)", i, len(todo), left)
-                self.save(quiet=True)  # keep progress if the run is cut short
-
-    def lookup(self, address: str) -> tuple[float, float] | None:
-        if address not in self.cache:
-            self.client = self.client or PoliteClient(delay=0.5, user_agent=TOOL_UA)
-            try:
-                resp = self.client.get(GSI_URL, params={"q": address})
-                resp.raise_for_status()
-                hits = resp.json()
-            except Exception as exc:
-                log.warning("GSI geocode %s failed: %s", address, exc)
-                return None
-            lng, lat = hits[0]["geometry"]["coordinates"] if hits else (None, None)
-            self.cache[address] = [round(lat, 6), round(lng, 6)] if lat is not None else None
-            self.new += 1
-        hit = self.cache[address]
-        return (hit[0], hit[1]) if hit else None
-
-    def save(self, quiet: bool = False) -> None:
-        if self.new:
-            write_json(GEO_FILE, self.cache, pretty=True, sort_keys=True)
-            if not quiet:
-                log.info("GSI geocoded %d new addresses", self.new)
-
-
 # ----------------------------------------------------------------------------------------- parsing
 
-def _next_td(th: LexborNode) -> LexborNode | None:
-    td = th.next
-    while td is not None and td.tag != "td":
-        td = td.next
-    return td
-
-
-def _tables(tree: LexborHTMLParser) -> dict[str, LexborNode]:
-    """First <td> for each <th> label in the page's .c-table01 tables (rows can hold two th/td pairs)."""
+def _details(tree: LexborHTMLParser, section: str) -> dict[str, LexborNode]:
+    """{label: value cell} from the <dl> lists in one section of the detail page; the first of each label wins."""
     out: dict[str, LexborNode] = {}
-    for th in tree.css("div.c-table01 > table th"):
-        table = th.parent
-        while table is not None and table.tag != "table":
-            table = table.parent
-        if table is not None and "inner-table" in (table.attributes.get("class") or ""):
-            continue  # per-room-type fee breakdowns; read by _fees_by_type
-        td = _next_td(th)
-        label = _text(th)
-        if td is not None and label and label not in out:
-            out[label] = td
+    for row in tree.css(f"{section} dl > div"):
+        label, value = _text(row.css_first("dt")), row.css_first("dd")
+        if label and value is not None:
+            out.setdefault(label, value)
     return out
 
 
-def _section(tree: LexborHTMLParser, heading: str) -> LexborNode | None:
-    for h2 in tree.css("h2"):
-        if _text(h2).startswith(heading):
-            return h2.parent
-    return None
-
-
-def _fees_by_type(tree: LexborHTMLParser) -> dict[str, dict[str, int | None]]:
-    """{"Semi-private": {"Rent": 40000, "Common Fee": 15000, "Support Service Fee": 1500, ...}}."""
-    out = {}
-    for tr in tree.css(".overview-table-wrap tr.has-inner"):
-        name = re.sub(r"\s*\(Monthly cost\)\s*$", "", _text(tr.css_first("th")))
-        out[name] = {_text(row.css_first("th")): _yen(_text(row.css_first("td")))
-                     for row in tr.css("table.inner-table tr") if row.css_first("th")}
-    return out
-
-
-def _stations(td: LexborNode | None) -> list[dict[str, Any]]:
-    """"JR Yamanote Line Ueno Station 5 minutes walk" lines → Oakhouse-style station records."""
+def _stations(dd: LexborNode | None) -> list[dict[str, Any]]:
+    """"Ueno Station · 5 minutes walk · JR Yamanote Line, …" entries → Oakhouse-style station records."""
     out = []
-    for line in _lines(td):
-        walk = re.search(r"(\d+)\s*minutes? walk", line)
-        name = re.sub(r"\s*\d+\s*minutes? walk.*$", "", line).strip()
-        m = re.match(r"^(?P<line>.*?(?:Line|line|Liner|Monorail|Railway|線)(?:\s*\([^)]*\))?)\s+(?P<st>.+?)$", name)
-        line_name, station = (m.group("line"), m.group("st")) if m else (None, name)
-        out.append({"line": line_name, "line_slug": None, "station": re.sub(r"\s*Station$", "", station),
-                    "station_slug": None, "walk_min": int(walk.group(1)) if walk else None})
+    for item in dd.css(".s") if dd is not None else []:
+        walk = re.search(r"(\d+)\s*minutes? walk", _text(item))
+        out.append({"station": re.sub(r"\s*Station$", "", _text(item.css_first("b"))),
+                    "walk_min": int(walk.group(1)) if walk else None})
     return out
+
+
+def _address_ja(tree: LexborHTMLParser) -> str | None:
+    """Street address in Japanese, from the page's schema.org data (Xross leaves out the building number)."""
+    for script in tree.css('script[type="application/ld+json"]'):
+        try:
+            nodes = json.loads(script.text())["@graph"]
+            return next(n["address"]["streetAddress"] for n in nodes if n["@type"] == "Accommodation")
+        except (ValueError, KeyError, TypeError, StopIteration):
+            continue
+    return None
 
 
 def _area(pref: str, city: str) -> tuple[list[str], str, str, str]:
@@ -476,105 +409,103 @@ def _room_status(info: str) -> tuple[str, str | None]:
     return "available", None
 
 
-def _parse_rooms(html: str, fees: dict[str, dict[str, int | None]], kind: str, women_only: bool,
-                 registration_fee: int | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _parse_rooms(html: str, kind: str, women_only: bool, registration_fee: int | None,
+                 building_size: float | None) -> list[dict[str, Any]]:
     tree = LexborHTMLParser(html)
-    type_names = [_text(li) for li in tree.css(".tab-btn-list li")]
-    room_types, rooms = [], []
+    type_names = [_text(li.css_first("span")) for li in tree.css(".tab-btn-list li")]  # not the "2 available" beside it
+    rooms = []
     for i, cont in enumerate(tree.css(".tab-wrap > .tab-cont")):
-        type_name = type_names[i] if i < len(type_names) else ""
-        key = f"x{i}"
-        room_types.append({"key": key, "name": type_name, "facilities": {}})
-        fee = fees.get(type_name, {})
-        extra = [v for k, v in fee.items() if k in ("Common Fee", "Support Service Fee") and v]
         for card in cont.css("article.c-vacancy-card"):
             number = _text(card.css_first(".room-number .num"))
-            status, available_from = _room_status(_text(card.css_first(".room-number .info")))
-            rent = _yen(_text(card.css_first(".rent .num")))
+            info = _text(card.css_first(".room-number .info"))
+            status, available_from = _room_status(info)
+            # "Monthly total 56,500 yen" / "Rent 40,000 yen + Common Fee + Support Service Fee 16,500 yen"
+            total = _yen(_text(card.css_first(".rent .num")))
+            m = re.search(r"\bRent ([\d,]+) yen( \+|$)", _text(card.css_first(".rent")))
+            rent = _yen(m.group(1)) if m else None
             features = [{"label": _text(li.css_first(".txt")), "icon": (li.css_first(".c-ico").attributes.get("class") or "").split()[-1]}
                         for li in card.css("ul.c-ico-list li") if li.css_first(".c-ico")]
             facilities: dict[str, list[dict[str, Any]]] = {}
-            size = None
+            size = building_size
             for tr in card.css(".c-table01 tr"):
                 label, td = _text(tr.css_first("th")), tr.css_first("td")
                 if label == "Floor area":
                     m = _NUM_RE.search(_text(td))
-                    size = float(m.group().replace(",", "")) if m else None
+                    size = float(m.group().replace(",", "")) if m else size
                 elif label:
-                    facilities[CATEGORY_FIXES.get(label, label)] = _facility_items(td)
-            maint = sum(extra) if extra else None
+                    facilities[label] = _facility_items(td)
             # Apartment units are numbered by floor ("302" → 3F); share-house rooms aren't ("03")
             floor = f"{number[:-2]}F" if kind == "apartment" and re.fullmatch(r"\d{3,4}", number) else None
             rooms.append({
-                "id": f"{key}-{number}",
+                "id": (card.attributes.get("id") or "").removeprefix("room-") or f"{i}-{number}",  # Xross's own room id
                 "number": number,
                 "status": status,
                 "available_from": available_from,
                 "rent": rent,
-                "maintenance": maint,
-                "monthly_total": rent + (maint or 0) if rent is not None else None,
+                "maintenance": total - rent if total is not None and rent is not None else None,
+                "monthly_total": total,
                 "contract_fee": registration_fee,
                 "size_m2": size,
-                "room_type": type_name,
+                "room_type": type_names[i] if i < len(type_names) else "",
                 "floor_plan": None,
                 "floor_label": floor,
-                "max_occupancy": 2 if "2 people move in" in facilities else None,
+                "max_occupancy": 2 if any(k.startswith("2 people") for k in facilities) else None,
                 "requirements": [],
                 "features": features,
                 "facilities": facilities,
-                "attrs": {"gender": "W"} if women_only else {},
-                "type_key": key,
+                "attrs": {"gender": "W"} if women_only or re.search(r"wom[ae]n only", info, re.I) else {},
                 "specific_facilities": [],
             })
-    return room_types, rooms
+    return rooms
 
 
 def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[str, Any]:
+    if _LAYOUT_MARK not in detail_html:
+        raise ValueError("detail page has no property overview; layout changed?")
     tree = LexborHTMLParser(detail_html)
-    t = _tables(tree)
-    val = lambda label: _text(t.get(label))  # noqa: E731
+    feature, overview = _details(tree, "#feature"), _details(tree, "#overview")
+    facilities, info = _details(tree, "#pd-facility"), _details(tree, "#pd-info")
 
-    # "Share house (Some are for women only)", "Furnished apartment". The page has two Property Type rows and
-    # only the second (details) one carries the "(Women only)" note, so read them all
-    prop_type = " ".join(_text(_next_td(th)) for th in tree.css("div.c-table01 th") if _text(th) == "Property Type")
+    # "Share house (Some are for women only)", "Furnished apartment (Women only)"
+    prop_type = _text(overview.get("Property Type"))
     kind = "apartment" if "apartment" in prop_type.lower() else "house"
     women_only = bool(re.search(r"women only|female only", prop_type, re.I)) and not re.search(r"\bSome\b", prop_type, re.I)
 
-    promotions = [_text(p) for p in t["Promotions"].css(".campaign-title")] if "Promotions" in t else []
+    promotions = [_text(p) for p in tree.css("#pd-info .campaign-title")]
     terms = [{"label": p, "icon": None} for p in promotions]
-    discounts = [p for p in promotions if not re.search(r"security deposit|agency fee|brokerage", p, re.I)]
+    # Being allowed to apply early ("Applications accepted from 52 days prior…") isn't a discount
+    discounts = [p for p in promotions
+                 if not re.search(r"security deposit|agency fee|brokerage|applications accepted", p, re.I)]
 
-    building = {k: val(k) for k in ("Building age", "Structure", "Capacity", "About smoking", "Age limit",
-                                    "Contract Period", "Guarantee company", "Registration fee",
-                                    "Cancellation fee (moving out fee)", "Contract renewal fee",
-                                    "Available languages") if val(k)}
+    registration_fee = next((_text(ini.css_first("p")) for ini in tree.css("#feature .ini")
+                             if _text(ini.css_first("b")) == "Registration fee"), "")
+    building = {k: _text(node) for k, node in (overview | info).items()
+                if k in ("Building age", "Structure", "Capacity", "About smoking", "Age limit", "Contract Period",
+                         "Guarantee company", "Cancellation fee (moving out fee)", "Contract renewal fee",
+                         "Available languages")}
+    building["Registration fee"] = registration_fee  # info's "Registration fee" row is about how to pay it
+    building = {k: v for k, v in building.items() if v}
     # The free-text notes ("*Please note…") make these long; keep the first sentence
     for k in ("Contract Period", "Guarantee company"):
         if k in building:
             building[k] = building[k].split("*")[0].strip()
 
-    shared: dict[str, list[dict[str, Any]]] = {}
-    common = _section(tree, "Common facilities")
-    if common is not None:
-        for th in common.css("table th"):
-            td = th.next
-            while td is not None and td.tag != "td":
-                td = td.next
-            items = _facility_items(td)
-            if items:
-                shared[CATEGORY_FIXES.get(_text(th), _text(th))] = items
+    # Icons say what there is ("Washing machine", "Elevator"); the list below them describes some of it further
+    shared = {label: [{"label": label, "icon": None}] for label in map(_text, tree.css("#pd-facility .c-ico-list .txt"))}
+    for label, node in facilities.items():
+        if items := _facility_items(node):
+            shared[label] = items
 
-    address_td = t.get("Address")
-    address_lines = _lines(address_td)
-    postcode = address_lines[0].lstrip("〒") if address_lines and address_lines[0].startswith("〒") else None
+    # Some room lists leave out the floor area; the overview has it, but a range ("8.1～8.4㎡") says nothing about a room
+    size = re.fullmatch(r"(\d+(?:\.\d+)?)㎡", _text(overview.get("Floor area")))
+
+    address_lines = _lines(feature.get("Address"))
+    postcode = next((a.lstrip("〒") for a in address_lines if a.startswith("〒")), None)
     address = " ".join(a for a in address_lines if not a.startswith("〒"))
     embed = _EMBED_RE.search(detail_html)
 
     _, pref, _, city, _ = path.split("/")  # sharehouse/{pref}/city/{city}/xross-{id}
     area_path, prefecture, region, ward = _area(pref, city)
-
-    fees = _fees_by_type(tree)
-    room_types, rooms = _parse_rooms(rooms_html, fees, kind, women_only, _yen(val("Registration fee").split("→")[-1]))
 
     return {
         "id": ID_OFFSET + xid,
@@ -587,21 +518,22 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
         "updated": "",
         "address": address,
         "postcode": postcode,
-        "address_ja": unquote(embed.group(1)) if embed else None,
+        "address_ja": _address_ja(tree),
         "prefecture": prefecture,
         "region": region,
         "ward": ward,
         "area_path": area_path,
-        "lat": None,
-        "lng": None,
-        "operator_stations": _stations(t.get("Transportation")),
+        "lat": float(embed.group(1)) if embed else None,
+        "lng": float(embed.group(2)) if embed else None,
+        "operator_stations": _stations(feature.get("Closest station")),
         "terminal": None,
         "terms": terms,
         "discounts": discounts,
         "building": building,
         "shared_facilities": shared,
-        "room_types": room_types,
-        "rooms": rooms,
+        "room_types": [],
+        "rooms": _parse_rooms(rooms_html, kind, women_only, _yen(registration_fee.split("→")[-1]),
+                              float(size.group(1)) if size else None),
     }
 
 
@@ -627,7 +559,6 @@ def group_apartments(props: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         name = _building_name(p["name"], [r["number"] for r in p["rooms"]])
         for r in p["rooms"]:
-            r["id"] = f"{p['id']}-{r['number']}"
             r["url"] = p["url"]
         key = (p["address_ja"] or p["address"], name)
         if key not in buildings:
@@ -649,7 +580,7 @@ def fetch(args: argparse.Namespace) -> list[tuple[int, str]]:
 
 
 def process(entries: list[tuple[int, str]]) -> list[dict[str, Any]]:
-    """build.py's process stage: parse the cached pages, geocode and group; returns property records."""
+    """build.py's process stage: parse the cached pages and group apartments; returns property records."""
     start = time.monotonic()
     props = []
     for xid, path, detail, rooms in load(entries):
@@ -658,13 +589,6 @@ def process(entries: list[tuple[int, str]]) -> list[dict[str, Any]]:
         except Exception as exc:
             log.error("parse xross %d failed: %s", xid, exc)
     log.info("xross: parsed %d of %d listings in %.0fs", len(props), len(entries), time.monotonic() - start)
-    geo = AddressGeocoder()
-    geo.lookup_all([p["address_ja"] for p in props if p["address_ja"]])
-    for p in props:
-        hit = geo.lookup(p["address_ja"]) if p["address_ja"] else None
-        if hit:
-            p["lat"], p["lng"] = hit
-    geo.save()
     grouped = group_apartments(props)
     log.info("xross: %d listings → %d properties, %d units", len(props), len(grouped),
              sum(len(p["rooms"]) for p in grouped))

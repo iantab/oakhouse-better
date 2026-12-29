@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRAPER_DIR = ROOT / "scraper"
 CACHE_DIR = SCRAPER_DIR / ".cache"
 HTML_CACHE = CACHE_DIR / "html"
+STATE_DIR = CACHE_DIR / "state"  # what one run leaves for the next; CI keeps this folder in actions/cache
 WEB_DATA = ROOT / "web" / "src" / "data"
 WEB_PUBLIC_DATA = ROOT / "web" / "public" / "data"
 

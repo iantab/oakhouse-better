@@ -89,6 +89,10 @@ def test_share_of_nothing_is_unknown():
     assert checks.next_baseline(houses, no_houses)["missing"][label] == 1.0
 
 
+def test_empty_scrape_fails_even_without_a_last_good_run():
+    assert checks.problems({}, checks.measure([]), 0.10, 0.05) == {"units": "no units at all"}
+
+
 def test_empty_scrape_fails():
     assert "houses dropped from 5 to 0 (more than 10%)" in problems([building()] * 5, [])
 
@@ -107,13 +111,6 @@ def args(accept=False):
 def test_first_run_has_nothing_to_compare_with(last_good):
     stats = {"xross": checks.measure([building()])}
     assert build._safety_check(stats, args()) == stats
-
-
-def test_old_format_still_guards_the_room_count(last_good):
-    last_good.write_text(json.dumps({"operators": {"xross": {"properties": 200, "units": 200}}}))
-    build._safety_check({"xross": checks.measure([building()] * 100)}, args())
-    with pytest.raises(SystemExit):
-        build._safety_check({"xross": checks.measure([building()] * 50)}, args())
 
 
 def test_failed_check_exits_unless_accepted(last_good):
