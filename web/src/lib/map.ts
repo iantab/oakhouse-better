@@ -73,8 +73,9 @@ function popupHtml(f: MapGeoJSONFeature) {
 /** Labels in English where OSM has an English name (Japan's tiles default to Japanese). */
 function englishLabels(map: MapLibre) {
   for (const layer of map.getStyle().layers ?? []) {
-    if (layer.type !== 'symbol' || !map.getLayoutProperty(layer.id, 'text-field')) continue;
-    if (layer.id.startsWith('cluster')) continue;
+    if (layer.type !== 'symbol' || layer.id.startsWith('cluster')) continue;
+    // Only names: road signs show the road's number (`ref`)
+    if (!JSON.stringify(map.getLayoutProperty(layer.id, 'text-field') ?? '').includes('name')) continue;
     map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']]);
   }
 }
