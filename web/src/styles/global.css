@@ -47,6 +47,10 @@
   .form-card { @apply overflow-visible pb-0; }
   .sticky-submit { @apply sticky bottom-0 z-10 gap-3 rounded-b-xl bg-card pb-6; }
 
+  /* "These listings are 3 days old" (StaleNotice.astro) */
+  .stale-notice { background: var(--soon-soft); border-color: var(--soon); }
+  .stale-notice > svg { color: var(--soon); }
+
   /* Room status badges */
   .badge.status-available { background: var(--available-soft); color: var(--available); }
   .badge.status-soon { background: var(--soon-soft); color: var(--soon); }

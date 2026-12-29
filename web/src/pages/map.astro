@@ -3,9 +3,12 @@
 // re-filters the map straight away. Clicking a building opens a popup linking to its page.
 import Base from '../layouts/Base.astro';
 import ConditionsFields from '../components/ConditionsFields.astro';
+import StaleNotice from '../components/StaleNotice.astro';
 ---
 
 <Base title="Map" description="Every Oakhouse and Xross House listing on a map of Japan, with the same filters as search.">
+  <StaleNotice />
+
   <div class="map-layout">
     <aside id="filters">
       <form class="card" data-size="sm" id="filter-form">
