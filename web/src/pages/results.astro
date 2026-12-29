@@ -150,7 +150,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
     results.innerHTML = slice.length
       ? slice.map(card).join('')
-      : `<section class="empty border"><header><figure>${icon('search', 24)}</figure><h3>No rooms match</h3><p>Try widening the price range, removing a few must-haves, or ticking <strong>Full</strong> under Availability.</p></header></section>`;
+      : `<section class="empty border"><header><figure>${icon('search', 24)}</figure><h3>No rooms match</h3><p>Try widening the price range, removing a few must-haves, or ${q.by ? 'picking a later move-in date' : 'ticking <strong>Full</strong> under Availability'}.</p></header></section>`;
 
     pager.innerHTML =
       pages > 1

@@ -65,13 +65,18 @@ export const OPERATORS: Record<Operator, { name: string; site: string; url: stri
   x: { name: 'Xross House', site: 'x-house.co.jp', url: 'https://x-house.co.jp/en/' },
 };
 
+/** A real calendar date as YYYY-MM-DD (not 2027-02-31, which a date input would show as empty), else null. */
+function isoDate(v: string | null) {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+}
+
 const num = (v: string | null) => (v && !Number.isNaN(Number(v)) ? Number(v) : null);
 
 export function parseQuery(params: URLSearchParams): Query {
   const multi = (name: string) =>
     params.getAll(name).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
   const sort = params.get('sort');
-  const by = params.get('by') ?? '';
   const avail = multi('avail').filter((v): v is Status => v === 'a' || v === 's' || v === 'f');
   return {
     areas: multi('area'),
@@ -91,7 +96,7 @@ export function parseQuery(params: URLSearchParams): Query {
     am: multi('am'),
     // Older links used status=all ("include full rooms")
     avail: avail.length ? avail : params.get('status') === 'all' ? ['a', 's', 'f'] : [...DEFAULT_AVAIL],
-    by: /^\d{4}-\d{2}-\d{2}$/.test(by) ? by : null,
+    by: isoDate(params.get('by')),
     byu: params.get('byu') === '1',
     sort: SORTS.find((s) => s === sort) ?? DEFAULT_SORT,
     page: Math.max(1, num(params.get('page')) ?? 1),
