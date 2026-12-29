@@ -113,8 +113,9 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
   form.addEventListener('change', (e) => {
     const box = e.target as HTMLInputElement;
     if (box.name === 'line') {
-      // A whole line replaces its individual stations
-      for (const s of stationBoxes) if (s.dataset.line === box.value) s.checked = false;
+      // A whole line replaces its individual stations, wherever else they're ticked
+      const onLine = new Set(stationBoxes.filter((s) => s.checked && s.dataset.line === box.value).map((s) => s.value));
+      for (const s of stationBoxes) if (onLine.has(s.value)) s.checked = false;
     } else if (box.name === 'st') {
       const line = lineBox.get(box.dataset.line!);
       if (line && box.checked) line.checked = false;

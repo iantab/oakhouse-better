@@ -5,12 +5,18 @@ import { DEFAULT_AVAIL, DEFAULT_SORT, parseQuery } from './filter';
 /** Location picks from step 1, carried through the conditions and results forms as hidden inputs. */
 const CARRIED = ['area', 'st', 'line'];
 
+/** "?a=b" for a link or the address bar, "" when there are no params (URLSearchParams.size needs Safari 17). */
+export function queryString(params: URLSearchParams) {
+  const s = params.toString();
+  return s && `?${s}`;
+}
+
 /** The step-1 page that made these picks (area, or line & station), with the whole search in its address so
  *  it can tick the current picks and pass the other filters on (see setupPicker). */
 export function pickerUrl(base: string, params: URLSearchParams) {
   const search = new URLSearchParams(params);
   search.delete('page');
-  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/${search.size ? `?${search}` : ''}`;
+  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/${queryString(search)}`;
 }
 
 /**
@@ -22,10 +28,7 @@ export function pickerUrl(base: string, params: URLSearchParams) {
 export function setupPicker(form: HTMLFormElement, base: string, fields: string[], picks: () => [name: string, value: string][]) {
   const others = new URLSearchParams(location.search);
   for (const name of [...fields, 'page']) others.delete(name);
-  const query = () => {
-    const params = new URLSearchParams([...picks(), ...others]);
-    return params.size ? `?${params}` : '';
-  };
+  const query = () => queryString(new URLSearchParams([...picks(), ...others]));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     location.href = `${base}conditions/${query()}`;
