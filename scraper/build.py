@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import re
 import shutil
 import sys
@@ -393,7 +394,8 @@ def process_stage(args: argparse.Namespace) -> None:
             {op: checks.measure([p for p in props if p["operator"] == op]) for op in scraped}, args)
 
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        meta = {"updated": now, "properties": len(props), "units": n_units,
+        meta = {"updated": now, "scraper": os.environ.get("SCRAPER_VERSION"),  # see .github/scripts/should-scrape.sh
+                "properties": len(props), "units": n_units,
                 "available": sum(1 for u in index_units if u["s"] != "f"),
                 "operators": {op: _counts([p for p in props if p["operator"] == op]) for op in OPERATORS}}
 

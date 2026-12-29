@@ -97,6 +97,8 @@ export interface Amenity {
 
 export interface Meta {
   updated: string;
+  /** Version of scraper/ that made the data (see .github/scripts/should-scrape.sh); null for a local run. */
+  scraper?: string | null;
   properties: number;
   units: number;
   available: number;

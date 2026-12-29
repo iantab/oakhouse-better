@@ -1,7 +1,7 @@
 # Build the Astro site and deploy it to GitHub Pages, scraping oakhouse.jp and x-house.co.jp first when needed:
 #   - daily run triggered by cron-job.org (workflow_dispatch), or a manual run with "scrape" ticked
 #     → fresh scrape
-#   - push touching scraper/ → fresh scrape (parser/output may have changed)
+#   - push, when the live data was made by another version of scraper/ → fresh scrape (parser/output may have changed)
 #   - any other push → reuse the data already on the live site (no scrape), falling back to a
 #     scrape if that download fails (site down, or a change added a data file the live site lacks)
 #   - "[no ci]" in the commit message → no run at all
@@ -49,12 +49,8 @@ jobs:
       - name: Decide whether to scrape
         id: mode
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           DISPATCH_SCRAPE: ${{ inputs.scrape }}
-          REPO: ${{ github.repository }}
-          BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
         run: bash .github/scripts/should-scrape.sh >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
@@ -107,6 +103,8 @@ jobs:
       - name: Parse & enrich
         if: steps.mode.outputs.scrape == 'true' || steps.pull.outcome == 'failure'
         working-directory: scraper
+        env:
+          SCRAPER_VERSION: ${{ steps.mode.outputs.version }}
         run: python build.py process ${{ inputs.accept && '--accept' || '' }}
 
       - name: Build site

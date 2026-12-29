@@ -18,8 +18,9 @@ a train line, narrow it down by price, room and building, then open the room on 
 
 - **Daily:** cron-job.org starts the **Scrape & deploy** workflow, which scrapes (about an hour) and redeploys.
 - **By hand:** Actions → Scrape & deploy → Run workflow. Untick "scrape" to just rebuild with the current data.
-- **On push to `master`:** the site rebuilds in a few minutes using the data already live. Pushes that change
-  `scraper/` scrape first. Put `[no ci]` in the commit message to skip the run.
+- **On push to `master`:** the site rebuilds in a few minutes using the data already live. If that data was made by
+  another version of `scraper/`, it scrapes first. Put `[no ci]` in the commit message to skip the run; the next push
+  then scrapes if it needs to.
 - **Safety net:** nothing is deployed, and the site keeps the previous data, if a scrape fails, either site's
   listing count drops by more than 10%, or many more listings than usual are missing data such as their location or
   price. If the change turns out to be real, run the workflow by hand with "accept" ticked.
