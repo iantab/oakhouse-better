@@ -131,6 +131,13 @@ const ages = [5, 10, 15, 20, 25, 30];
     </div>
   </fieldset>
 
+  <fieldset class="fieldset">
+    <legend>Move in by</legend>
+    <input class="input w-fit" type="date" name="by" aria-label="Move in by" />
+    {/* A few "Soon" rooms don't say when; only applies when a date is picked */}
+    <label class="label"><input class="input" type="checkbox" name="byu" value="1" /> Include rooms with no date given <span class="count" data-count></span></label>
+  </fieldset>
+
   {
     compact ? (
       <section class="accordion">

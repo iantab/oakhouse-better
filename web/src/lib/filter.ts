@@ -24,6 +24,9 @@ export interface Query {
   szmax: number | null;
   am: string[];
   avail: Status[];
+  /** Move-in date (YYYY-MM-DD): only rooms free by then. `byu` also keeps "Soon" rooms with no date given. */
+  by: string | null;
+  byu: boolean;
   sort: (typeof SORTS)[number];
   page: number;
 }
@@ -62,6 +65,12 @@ export const OPERATORS: Record<Operator, { name: string; site: string; url: stri
   x: { name: 'Xross House', site: 'x-house.co.jp', url: 'https://x-house.co.jp/en/' },
 };
 
+/** A real calendar date as YYYY-MM-DD (not 2027-02-31, which a date input would show as empty), else null. */
+function isoDate(v: string | null) {
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+}
+
 const num = (v: string | null) => (v && !Number.isNaN(Number(v)) ? Number(v) : null);
 
 export function parseQuery(params: URLSearchParams): Query {
@@ -87,6 +96,8 @@ export function parseQuery(params: URLSearchParams): Query {
     am: multi('am'),
     // Older links used status=all ("include full rooms")
     avail: avail.length ? avail : params.get('status') === 'all' ? ['a', 's', 'f'] : [...DEFAULT_AVAIL],
+    by: isoDate(params.get('by')),
+    byu: params.get('byu') === '1',
     sort: SORTS.find((s) => s === sort) ?? DEFAULT_SORT,
     page: Math.max(1, num(params.get('page')) ?? 1),
   };
@@ -154,6 +165,20 @@ const buildingAge: Filter<{ max: number | null; unknown: boolean; onlyUnknown?: 
   },
 };
 
+/** Move-in date: rooms free by then, plus "Include rooms with no date given", which counts only those.
+ *  Dates are YYYY-MM-DD, so they compare as text. */
+const moveIn: Filter<{ by: string | null; unknown: boolean; onlyUnknown?: boolean }> = {
+  fields: ['by', 'byu'],
+  criterion: (q) => ({ by: q.by, unknown: q.byu }),
+  option: (field, v, q) =>
+    field === 'by' ? { by: v, unknown: q.byu } : q.by == null ? null : { by: q.by, unknown: true, onlyUnknown: true },
+  test: ({ u }, { by, unknown, onlyUnknown }) => {
+    if (by == null) return true;
+    if (u.s === 's' && u.d == null) return unknown;
+    return !onlyUnknown && (u.s === 'a' || (u.d != null && u.d <= by));
+  },
+};
+
 /** Must-have amenities (index positions; keys the index doesn't know are ignored, e.g. from old links). */
 const amenities: Filter<number[]> = {
   fields: ['am'],
@@ -178,6 +203,7 @@ export const FILTERS: Filter<any>[] = [
   bound('szmax', ({ u }) => u.sz),
   anyOf('rc', (q) => q.rc, ({ u }) => u.rc),
   anyOf('avail', (q) => q.avail, ({ u }) => u.s),
+  moveIn,
   amenities,
 ];
 

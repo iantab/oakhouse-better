@@ -1,0 +1,36 @@
+---
+// Warns visitors when the listings are old: when scrapes fail, the site keeps its last good data and isn't
+// rebuilt, so the age has to be checked in the browser.
+import { getData } from '../lib/data';
+import { icon } from '../lib/icons';
+
+const { updated } = getData().meta;
+---
+
+{
+  updated && (
+    <div class="alert stale-notice mb-6" role="status" data-stale-notice data-updated={updated} hidden>
+      <Fragment set:html={icon('alert', 16)} />
+      <h2>
+        These listings are <span data-age>several</span> days old
+      </h2>
+      <section>
+        <p>Newer data couldn't be collected, so prices and vacancies may have changed. Check the operator's page before you decide.</p>
+      </section>
+    </div>
+  )
+}
+
+<script>
+  /** Listings are collected daily and are about 25 hours old just before an update, so by now two have failed. */
+  const STALE_AFTER_H = 50;
+
+  const notice = document.querySelector<HTMLElement>('[data-stale-notice]');
+  if (notice) {
+    const hours = (Date.now() - Date.parse(notice.dataset.updated!)) / 3_600_000;
+    if (hours > STALE_AFTER_H) {
+      notice.querySelector('[data-age]')!.textContent = String(Math.floor(hours / 24));
+      notice.hidden = false;
+    }
+  }
+</script>
