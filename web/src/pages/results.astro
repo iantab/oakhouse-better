@@ -4,6 +4,7 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import ConditionsFields from '../components/ConditionsFields.astro';
 import StaleNotice from '../components/StaleNotice.astro';
 import ViewSwitch from '../components/ViewSwitch.astro';
+import { COST_NOTE } from '../lib/cost';
 import { getData } from '../lib/data';
 
 const base = import.meta.env.BASE_URL;
@@ -53,6 +54,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
             <label class="label" for="sort">Sort</label>
             <select class="select" id="sort">
               <option value="price">Lowest price</option>
+              <option value="total">Lowest total cost</option>
               <option value="walk">Shortest walk</option>
               <option value="available">Available soonest</option>
               <option value="size">Largest room</option>
@@ -60,6 +62,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
           </div>
         </div>
       </div>
+      <p class="mb-4 text-sm text-muted-foreground" id="cost-note" hidden>{COST_NOTE}</p>
       <div class="flex flex-col gap-4" id="results" data-amenities={JSON.stringify(amenityLabels)}></div>
       <nav class="mt-6 flex justify-center" aria-label="Pages"><div class="button-group" id="pager"></div></nav>
     </section>
@@ -68,11 +71,12 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
 <script>
   import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
+  import { costHtml, unitCost } from '../lib/cost';
   import { categoryLabel, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { esc, plural, roomName, yen } from '../lib/format';
   import { icon } from '../lib/icons';
-  import type { IndexUnit, SearchIndex } from '../lib/types';
+  import type { IndexProperty, IndexUnit, SearchIndex } from '../lib/types';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
@@ -87,11 +91,12 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   /** Rooms open on the operator's own site (we only show facts, never their photos or text). */
   const ext = (href: string, html: string, cls = '') =>
     `<a ${cls ? `class="${cls}" ` : ''}href="${esc(href)}" target="_blank" rel="noopener">${html}${EXT_ICON}</a>`;
+  let stay: number | null = null; // length of stay, when picked: adds a column with its total cost
   let genderIdx = { w: -1, m: -1 }; // positions of women_only / men_only in the index's amenity list
 
   const closeFilters = setupFilterForm(form, new URLSearchParams(location.search));
 
-  function unitRow(u: IndexUnit, extra: boolean) {
+  function unitRow(p: IndexProperty, u: IndexUnit, extra: boolean) {
     const [cls, label] = STATUS[u.s];
     const when = u.s === 's' && u.d ? `<div class="text-xs whitespace-nowrap text-muted-foreground">from ${esc(u.d)}</div>` : '';
     const gender = u.am.includes(genderIdx.w) ? ['women', 'Women only'] : u.am.includes(genderIdx.m) ? ['men', 'Men only'] : null;
@@ -99,6 +104,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
       <td><span class="badge status-${cls}">${label}</span>${when}</td>
       <td>${ext(u.l, esc(roomName(u.n)), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}</td>
       <td class="num"><strong>${yen(price(u))}</strong>${u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
+      ${stay ? `<td class="num">${costHtml(unitCost(p, u, stay))}</td>` : ''}
       <td class="num">${u.sz != null ? `${u.sz}㎡` : '—'}</td>
       <td class="num">${u.f != null ? `${u.f}F` : '—'}</td>
       <td class="opt">${esc(u.rt ?? '')}</td>
@@ -108,7 +114,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   function card(g: Group) {
     const p = g.prop;
     const op = OPERATORS[p.o];
-    const page = `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/`;
+    const page = `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/${stay ? `?stay=${stay}` : ''}`;
     const maps = p.lat != null && p.lng != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null;
     const st = p.st.slice(0, 3).map(([name, walk]) => `${esc(name)}${walk != null ? ` ${walk} min` : ''}`).join(' · ');
     const more = g.units.length - UNITS_SHOWN;
@@ -121,8 +127,8 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
         </header>
         <section>
           <div class="table-container"><table class="table">
-            <thead><tr><th>Status</th><th>Room</th><th class="num">Monthly</th><th class="num">Size</th><th class="num">Floor</th><th class="opt">Type</th></tr></thead>
-            <tbody>${g.units.map((u, i) => unitRow(u, i >= UNITS_SHOWN)).join('')}</tbody>
+            <thead><tr><th>Status</th><th>Room</th><th class="num">Monthly</th>${stay ? `<th class="num">${plural(stay, 'month')}</th>` : ''}<th class="num">Size</th><th class="num">Floor</th><th class="opt">Type</th></tr></thead>
+            <tbody>${g.units.map((u, i) => unitRow(p, u, i >= UNITS_SHOWN)).join('')}</tbody>
           </table></div>
         </section>
         ${more > 0 ? `<footer><button class="btn" data-variant="link" data-size="sm" type="button" data-more="${more}" aria-expanded="false">${moreLabel(more)}</button></footer>` : ''}
@@ -141,6 +147,8 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   function render(params: URLSearchParams, index: SearchIndex) {
     const q = parseQuery(params);
     const { groups, unitCount } = search(index, q);
+    stay = q.stay;
+    document.getElementById('cost-note')!.hidden = !stay;
     genderIdx = { w: index.amenities.indexOf('women_only'), m: index.amenities.indexOf('men_only') };
     const pages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
     const page = Math.min(q.page, pages);
@@ -171,7 +179,12 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
   /** Point the location and breadcrumb links at these params. */
   function syncLinks(params: URLSearchParams) {
-    sortSel.value = parseQuery(params).sort;
+    const q = parseQuery(params);
+    sortSel.value = q.sort;
+    // Sorting by total cost needs a length of stay
+    const total = sortSel.querySelector<HTMLOptionElement>('option[value="total"]')!;
+    total.disabled = !q.stay;
+    total.textContent = q.stay ? `Lowest cost for ${plural(q.stay, 'month')}` : 'Lowest total cost (set a length of stay)';
     document.getElementById('location')!.textContent = describeLocation(params, lines);
     const picker = pickerUrl(base, params);
     (document.getElementById('loc-link') as HTMLAnchorElement).href = picker;

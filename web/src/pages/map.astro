@@ -71,13 +71,13 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
 
   // The map library is big, so it loads on its own: the filters, count and List link work without waiting for it
   let map: BuildingMap | null = null;
-  let shown: Group[] = [];
+  let shown: { groups: Group[]; stay: number | null } = { groups: [], stay: null };
   async function startMap() {
     const canvas = document.getElementById('map')!;
     try {
       const { createMap } = await import('../lib/map');
       map = createMap(canvas, base);
-      map.setGroups(shown);
+      map.setGroups(shown.groups, shown.stay);
     } catch (err) {
       // No WebGL (hardware acceleration off, an old device), or the download failed
       canvas.innerHTML = '<p class="p-6 text-sm text-muted-foreground">The map couldn\'t start in your browser. Use <strong>List</strong> above to see the same listings.</p>';
@@ -94,8 +94,8 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       const index = await indexP;
       const q = parseQuery(params);
       const { groups, unitCount } = search(index, q);
-      shown = groups;
-      map?.setGroups(groups);
+      shown = { groups, stay: q.stay };
+      map?.setGroups(groups, q.stay);
       count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
       const unplaced = groups.filter((g) => !hasLocation(g.prop)).length;
       document.getElementById('unplaced')!.hidden = !unplaced;

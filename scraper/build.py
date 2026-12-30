@@ -45,7 +45,7 @@ import xross
 from common import CACHE_DIR, STATE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
 from fetch import cache_path, fetch_all
 from geocode import Geocoder
-from parse import parse_listing
+from parse import _yen, parse_listing
 from sitemap import listing_ids
 
 LAST_GOOD = STATE_DIR / "last-good.json"
@@ -161,6 +161,19 @@ def room_class(room_type: str | None) -> str | None:
     return None
 
 
+def initial_cost(r: dict[str, Any]) -> int | None:
+    """What brokered apartments cost up front, by Oakhouse's own estimate: first month, key money, deposit, agent and
+    guarantor fees… ("¥413,700 ※）Estimate based on a contract date of the first day of the month.")."""
+    return _yen((r.get("fees") or {}).get("Estimated initial cost", ""))
+
+
+def move_out_fee(p: dict[str, Any]) -> int | None:
+    """Xross House charges for moving out: "¥55,000 (tax incl.)", or "50,000 yen(Excluding tax)"."""
+    text = p["building"].get("Cancellation fee (moving out fee)", "")
+    fee = _yen(text)
+    return round(fee * 1.1) if fee and "excluding tax" in text.lower() else fee
+
+
 def unit_url(p: dict[str, Any], r: dict[str, Any]) -> str:
     """Where a unit's row links: its own page or anchor when the operator has one, else the building page.
     Oakhouse room rows are <tr id="10063"> (our room id); brokered-apartment cards have no anchor."""
@@ -208,6 +221,7 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
         rooms.append({k: v for k, v in {
             "id": r["id"], "number": r["number"], "status": r["status"], "from": r["available_from"],
             "rent": r["rent"], "maint": r["maintenance"], "total": r["monthly_total"], "fee": r["contract_fee"],
+            "initial": initial_cost(r),
             "size": r["size_m2"], "floor": r["floor"], "type": r["room_type"], "plan": r.get("floor_plan"),
             "occ": r.get("max_occupancy"),
             "gender": "women" if "women_only" in keys else "men" if "men_only" in keys else None,
@@ -222,6 +236,7 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
         "prefecture": p["prefecture"], "region": p["region"], "ward": p["ward"], "area": p["area_path"],
         "lat": p["lat"], "lng": p["lng"],
         "ext": p["url"] if op == "oakhouse" else None,  # Xross rooms each have their own page
+        "move_out": move_out_fee(p),
         "stations": stations, "structure": p["structure"], "built": built,
         "facts": [[k, _clip(v)] for k, v in facts if v], "terms": [_clip(t, 80) for t in terms],
         "discounts": [_clip(d, 80) for d in p["discounts"]],
@@ -366,6 +381,7 @@ def process_stage(args: argparse.Namespace) -> None:
                     "a": p["area_path"], "w": p["ward"], "lat": p["lat"], "lng": p["lng"],
                     **({"h": p["url"]} if op == "oakhouse" else {}),  # Xross rooms each have their own page
                     "b": p["structure"], "y": am.built_year(p, year_now),
+                    **({"mo": fee} if (fee := move_out_fee(p)) else {}),
                     # nearest stations: [station name, walk minutes, [line ids], [osm node ids]]
                     "st": [[s["name"], s["walk_min"], s["lines"], s["ids"]] for s in p["stations"]]
                           or [[name, walk, [], []] for name, walk in _dedupe_stations(p["operator_stations"])],
@@ -380,6 +396,8 @@ def process_stage(args: argparse.Namespace) -> None:
                         "d": r["available_from"], "r": r["rent"], "t": r["monthly_total"],
                         "sz": r["size_m2"], "f": r["floor"], "rt": r["room_type"], "rc": room_class(r["room_type"]),
                         "am": sorted(amenity_index[k] for k in keys), "l": unit_url(p, r),
+                        # One-time costs, left out when the listing doesn't state them
+                        **{k: v for k, v in (("fe", r["contract_fee"]), ("ic", initial_cost(r))) if v is not None},
                     })
             for operator in OPERATORS:
                 _summary(operator, [p for p in props if p["operator"] == operator])

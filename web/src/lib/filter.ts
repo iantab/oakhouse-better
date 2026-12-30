@@ -1,5 +1,6 @@
 // Search logic shared by the conditions, results and map pages (and facets.ts, which counts each filter
 // option). Runs in the browser against public/data/search-index.json.
+import { STAYS, unitCost } from './cost';
 import type { IndexProperty, IndexUnit, Operator, SearchIndex, Status } from './types';
 
 export interface Query {
@@ -27,11 +28,13 @@ export interface Query {
   /** Move-in date (YYYY-MM-DD): only rooms free by then. `byu` also keeps "Soon" rooms with no date given. */
   by: string | null;
   byu: boolean;
+  /** Length of stay in months: not a filter, but shows (and sorts by) what the whole stay costs. */
+  stay: number | null;
   sort: (typeof SORTS)[number];
   page: number;
 }
 
-const SORTS = ['price', 'walk', 'size', 'available'] as const;
+const SORTS = ['price', 'total', 'walk', 'size', 'available'] as const;
 /** Sort used when the URL has none (and left out of URLs). */
 export const DEFAULT_SORT: Query['sort'] = 'price';
 
@@ -95,6 +98,7 @@ export function parseQuery(params: URLSearchParams): Query {
   const multi = (name: string) =>
     params.getAll(name).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
   const sort = params.get('sort');
+  const stay = STAYS.find((m) => m === num(params.get('stay'))) ?? null;
   const avail = multi('avail').filter((v): v is Status => v === 'a' || v === 's' || v === 'f');
   return {
     areas: multi('area'),
@@ -116,7 +120,9 @@ export function parseQuery(params: URLSearchParams): Query {
     avail: avail.length ? avail : params.get('status') === 'all' ? ['a', 's', 'f'] : [...DEFAULT_AVAIL],
     by: isoDate(params.get('by')),
     byu: params.get('byu') === '1',
-    sort: SORTS.find((s) => s === sort) ?? DEFAULT_SORT,
+    stay,
+    // A total needs a length of stay
+    sort: SORTS.find((s) => s === sort && (s !== 'total' || stay != null)) ?? DEFAULT_SORT,
     page: Math.max(1, num(params.get('page')) ?? 1),
   };
 }
@@ -280,17 +286,21 @@ export function search(index: SearchIndex, q: Query): { groups: Group[]; unitCou
   });
 
   const sortPrice = (u: IndexUnit) => price(u) ?? Infinity;
+  const sortTotal = (p: IndexProperty, u: IndexUnit) => unitCost(p, u, q.stay ?? 1)?.total ?? Infinity;
   const statusRank = { a: 0, s: 1, f: 2 } as const;
-  for (const g of groups.values()) {
-    g.units.sort((a, b) => statusRank[a.s] - statusRank[b.s] || sortPrice(a) - sortPrice(b));
+  for (const { prop, units } of groups.values()) {
+    const cost = q.sort === 'total' ? (u: IndexUnit) => sortTotal(prop, u) : sortPrice;
+    units.sort((a, b) => statusRank[a.s] - statusRank[b.s] || cost(a) - cost(b));
   }
   const list = [...groups.values()];
   const minPrice = (g: Group) => Math.min(...g.units.map(sortPrice));
+  const minTotal = (g: Group) => Math.min(...g.units.map((u) => sortTotal(g.prop, u)));
   const maxSize = (g: Group) => Math.max(...g.units.map((u) => u.sz ?? 0));
   const firstDate = (g: Group) =>
     Math.min(...g.units.map((u) => (u.s === 'a' ? 0 : u.d ? Date.parse(u.d) : Infinity)));
   const sorters: Record<Query['sort'], (a: Group, b: Group) => number> = {
     price: (a, b) => minPrice(a) - minPrice(b),
+    total: (a, b) => minTotal(a) - minTotal(b),
     walk: (a, b) => (a.walk ?? 99) - (b.walk ?? 99) || minPrice(a) - minPrice(b),
     size: (a, b) => maxSize(b) - maxSize(a),
     available: (a, b) => firstDate(a) - firstDate(b) || minPrice(a) - minPrice(b),

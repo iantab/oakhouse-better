@@ -28,6 +28,8 @@ export interface IndexProperty {
   b: string | null;
   /** Year built; null when the listing doesn't say. */
   y: number | null;
+  /** Fee for moving out, when the operator charges one. */
+  mo?: number;
   st: [name: string, walk: number | null, lines: string[], ids: number[]][];
 }
 
@@ -51,6 +53,10 @@ export interface IndexUnit {
   am: number[];
   /** Where the unit opens: its own page or anchor on the operator's site, else the building page. */
   l: string;
+  /** Contract / registration fee, when stated. */
+  fe?: number;
+  /** Standard leases: Oakhouse's estimate of what is paid up front, first month included. */
+  ic?: number;
 }
 
 export interface SearchIndex {
@@ -116,6 +122,8 @@ export interface BuildingRoom {
   total?: number;
   /** One-time contract / registration fee. */
   fee?: number;
+  /** Standard leases: Oakhouse's estimate of what is paid up front, first month included. */
+  initial?: number;
   size?: number;
   floor?: number;
   type?: string;
@@ -148,6 +156,8 @@ export interface Building {
   lng?: number;
   /** Oakhouse only: its building page (Xross rooms each have their own). */
   ext?: string;
+  /** Fee for moving out, when the operator charges one. */
+  move_out?: number;
   /** [name, walk minutes, line ids]. */
   stations?: [string, number | null, string[]][];
   structure?: 'wood' | 'steel' | 'rc';
