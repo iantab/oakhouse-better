@@ -150,6 +150,10 @@
 
   /* Building page: details on the left, map + stations on the right */
   .building-layout { @apply grid items-start gap-4; grid-template-columns: minmax(0, 1fr) 340px; }
+  /* Similar rooms nearby (SimilarRooms.astro) */
+  .similar { @apply flex h-full flex-col gap-1 rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/50; }
+  .similar .meta { @apply mt-auto flex items-center gap-1.5 text-xs text-muted-foreground; }
+  .similar .meta svg { @apply shrink-0 text-primary; }
   .map-embed { @apply block h-72 w-full border-0 bg-muted; }
   .chips { @apply flex flex-wrap gap-1.5; }
   .facts { @apply grid gap-x-4 gap-y-2 text-sm; grid-template-columns: minmax(6em, max-content) 1fr; }
