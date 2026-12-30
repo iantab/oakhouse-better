@@ -74,6 +74,13 @@ def test_floor(floor, label, number):
     assert am.floor_number({"attrs": {"floor": floor} if floor else {}, "floor_label": label}) == number
 
 
+@pytest.mark.parametrize("room, number", [
+    ("302", 3), ("1204", 12), ("A-201", 2), ("108B", 1), ("03", None), ("B101", None), ("001", None), ("-", None)])
+def test_floor_from_the_room_number(room, number):
+    assert am.floor_number({"attrs": {"floor": "0"}, "number": room}) == number
+    assert am.floor_number({"attrs": {"floor": "5"}, "number": room}) == 5
+
+
 def test_amenities():
     p = house()
     building, contract = am.property_amenities(p)

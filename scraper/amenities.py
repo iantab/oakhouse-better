@@ -326,12 +326,17 @@ def xross_unit_amenities(room: dict[str, Any], building: set[str], contract: set
     return keys
 
 
+# "302", or with a letter for the building or a part of the room: "A-302", "302B". Not "B101", which may be a basement
+_NUMBER_WITH_FLOOR = re.compile(r"(?:[A-Z]-)?(\d{1,2})\d\d[A-Z]?")
+
+
 def floor_number(room: dict[str, Any]) -> int | None:
-    """Floor a room is on, -1 for the first basement; None when unknown, which Oakhouse writes as 0."""
+    """Floor a room is on, -1 for the first basement; None when unknown, which Oakhouse writes as 0.
+    Xross House never states it, but rooms with three or four digits are numbered by floor ("302" → 3)."""
     raw = room["attrs"].get("floor") or ""
-    if raw.lstrip("-").isdigit():
-        return int(raw) or None
-    m = re.match(r"(\d+)", room.get("floor_label") or "")
+    if raw.lstrip("-").isdigit() and int(raw):
+        return int(raw)
+    m = re.match(r"(\d+)", room.get("floor_label") or "") or _NUMBER_WITH_FLOOR.fullmatch(room.get("number") or "")
     return int(m.group(1)) or None if m else None
 
 
