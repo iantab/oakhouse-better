@@ -163,36 +163,17 @@ export interface BuildingMap {
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
-/** Whether the visitor was just here: Back, reloading, or the other language. A link to the map starts afresh. */
-function isReturn() {
-  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-  if (visit?.type === 'reload' || visit?.type === 'back_forward') return true;
-  const from = document.referrer ? new URL(document.referrer).pathname : '';
-  return from.endsWith('/map/') && from !== location.pathname;
+/** Where the visitor left the map, kept with this visit in the browser's history, so that Back and reloading find it
+ *  again and a new link starts afresh. Not in the address: after "find my location", a copied link would give away
+ *  where they are. */
+interface View {
+  center: [number, number];
+  zoom: number;
 }
-
-/** Where the visitor left the map of this search, kept in this browser tab for when they return. Not in the address:
- *  after "find my location", a copied link would give away where they are. */
-const lastView = {
-  get(): { center: [number, number]; zoom: number } | null {
-    if (!isReturn()) return null;
-    try {
-      const { search, center, zoom } = JSON.parse(sessionStorage.getItem('map') ?? '{}');
-      return search === location.search ? { center, zoom } : null;
-    } catch {
-      return null; // storage is blocked
-    }
-  },
-  set(map: MapLibre) {
-    try {
-      sessionStorage.setItem('map', JSON.stringify({ search: location.search, center: map.getCenter().toArray(), zoom: map.getZoom() }));
-    } catch {}
-  },
-};
 
 export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
-  const last = lastView.get();
+  const last: View | undefined = history.state?.map;
   let fitted = false;
   let ready = false;
   let popup: Popup | null = null;
@@ -225,8 +206,10 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
   };
 
-  window.addEventListener('pagehide', () => {
-    if (fitted) lastView.set(map);
+  map.on('moveend', () => {
+    if (!fitted) return;
+    const view: View = { center: map.getCenter().toArray(), zoom: map.getZoom() };
+    history.replaceState({ ...history.state, map: view }, '');
   });
 
   // Re-adds our source/layers after a style change (theme toggle) as well as on first load
