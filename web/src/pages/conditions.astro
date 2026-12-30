@@ -8,7 +8,7 @@ const base = import.meta.env.BASE_URL;
 const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]));
 ---
 
-<Base title="Conditions">
+<Base title="Conditions" noindex>
   <Breadcrumb
     items={[
       { label: 'Home', href: base },

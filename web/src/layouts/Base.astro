@@ -8,13 +8,17 @@ import { icon } from '../lib/icons';
 interface Props {
   title?: string;
   description?: string;
+  /** Keep the page out of search engines. */
+  noindex?: boolean;
 }
 const SITE_NAME = 'Heya Search';
 const {
   title,
   description = 'Search every Oakhouse and Xross House share house, social residence and furnished apartment by area or train line.',
+  noindex = false,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const pageTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const { meta } = getData();
 const updated = meta.updated
   ? new Date(meta.updated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tokyo' }) + ' JST'
@@ -36,9 +40,22 @@ const updated = meta.updated
       if (t) document.documentElement.dataset.theme = t;
       document.documentElement.classList.toggle('dark', t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
     </script>
-    <title>{title ? `${title} · ${SITE_NAME}` : SITE_NAME}</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}sitemap.xml`} />
+    {/* Preview when a link is shared. The picture is made from scripts/preview-image.html. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title ?? 'Find a furnished room in Japan'} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL(`${base}preview.png`, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Heya Search: find a furnished room in Japan" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class="min-h-screen">
     <header class="site-header border-b bg-background/95 backdrop-blur">
