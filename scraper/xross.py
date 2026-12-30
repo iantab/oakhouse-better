@@ -516,6 +516,7 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
         "terminal": None,
         "terms": terms,
         "discounts": discounts,
+        "included": [_text(li) for li in tree.css("#feature .inc li")],  # in the common fee: "Water", "Electricity"…
         "building": building,
         "shared_facilities": shared,
         "room_types": [],

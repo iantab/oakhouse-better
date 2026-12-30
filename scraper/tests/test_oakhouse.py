@@ -77,8 +77,8 @@ def test_floor(floor, label, number):
 def test_amenities():
     p = house()
     building, contract = am.property_amenities(p)
-    assert building == {"shared_bidet", "shared_washer"}
-    assert contract == {"short_term", "no_deposit", "age_40_plus"}
+    assert building == {"shared_bidet", "shared_washer", "free_internet"}
+    assert contract == {"short_term", "no_deposit", "age_40_plus", "utilities_included"}
     keys = am.unit_amenities(p, p["rooms"][0], building, contract)
     assert {"aircon", "corner", "balcony", "two_people", "floor2", "women_only", "foreigners_ok"} <= keys
     assert "private_bath" not in keys  # a share house's shower is the shared one
@@ -98,9 +98,9 @@ def test_brokered_apartment():
 def lease(plan="1K", fees=None, terms=(), **facilities):
     """Amenities of a room in a brokered apartment that lists these facilities."""
     label = lambda names: [{"label": n, "icon": None} for n in names]
-    p = {"kind": "apartment", "terms": label(terms), "room_types": [], "shared_facilities": {}}
     room = {"type_key": "card", "floor_plan": plan, "features": [], "requirements": [], "attrs": {}, "fees": fees or {},
             "facilities": {category: label(names) for category, names in facilities.items()}}
+    p = {"kind": "apartment", "terms": label(terms), "room_types": [], "shared_facilities": {}, "rooms": [room]}
     return am.unit_amenities(p, room, *am.property_amenities(p))
 
 
@@ -114,7 +114,7 @@ def test_brokered_apartment_that_lists_little():
     keys = lease(water=["Washlet"])
     assert "private_toilet" in keys and "private_bath" not in keys
     assert {"internet", "free_internet"} <= lease(internet=["Internet available", "Internet usage fee: free"])
-    assert "free_internet" not in lease(internet=["Internet available"])
+    assert not {"free_internet", "utilities_included"} & lease(internet=["Internet available"])
 
 
 def test_guarantor_company():
