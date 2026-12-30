@@ -55,7 +55,7 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
                         <span class="line-swatch" style={line.colour ? `background:${line.colour}` : undefined} />
                         <input class="input" type="checkbox" name="line" value={line.id} />
                         <span class="leading-snug">
-                          {line.name}
+                          {line.name}{' '}
                           {line.ref && <span class="badge me-1.5" data-variant="outline">{line.ref}</span>}
                           <span class="count ms-1 whitespace-nowrap">{t.count(line.stations.length, 'station')}</span>
                         </span>
