@@ -1,0 +1,50 @@
+---
+// "Similar rooms nearby" on a building page; nothing when there are none.
+import { getData } from '../lib/data';
+import { byWalk } from '../lib/compare';
+import { categoryLabel, OPERATORS } from '../lib/filter';
+import { plural, yen } from '../lib/format';
+import { icon } from '../lib/icons';
+import { buildingUrl } from '../lib/listing';
+import { distanceLabel, similarNearby } from '../lib/similar';
+
+interface Props {
+  building: number;
+}
+const base = import.meta.env.BASE_URL;
+const similar = similarNearby(getData().index, Astro.props.building);
+---
+
+{
+  similar.length > 0 && (
+    <section class="card">
+      <header>
+        <h2>Similar rooms nearby</h2>
+        <p>Free now or soon, at about the same price.</p>
+      </header>
+      <section>
+        <ul class="grid gap-3 sm:grid-cols-2">
+          {similar.map(({ p, km, rooms, from }) => {
+            const [station] = byWalk(p);
+            return (
+              <li>
+                <a class="similar" href={buildingUrl(base, p)}>
+                  <span class="kind">{categoryLabel(p.c)} · {OPERATORS[p.o].name}</span>
+                  <span class="font-medium">{p.n}</span>
+                  <span class="text-sm">
+                    <strong class="tabular-nums">{yen(from)}</strong>
+                    <span class="text-muted-foreground"> / month{rooms > 1 && ' and up'} · {plural(rooms, 'room')}</span>
+                  </span>
+                  <span class="meta">
+                    <Fragment set:html={icon('pin', 14)} /> {km != null ? `${distanceLabel(km)} away` : `In ${p.w ?? 'the same area'}`}
+                    {station?.[1] != null && ` · ${station[0]} ${station[1]} min walk`}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </section>
+  )
+}

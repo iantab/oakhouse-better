@@ -3,6 +3,7 @@
 // photos and descriptions are theirs, so each room links to its own page on the operator's site instead.
 import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
+import SimilarRooms from '../../components/SimilarRooms.astro';
 import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
 import { COST_NOTE, stayCost, STAYS } from '../../lib/cost';
@@ -127,6 +128,9 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
         </section>
       </section>
 
+      {/* When there's nothing free here, the alternatives come before the list of full rooms */}
+      {allFull && <SimilarRooms building={b.id} />}
+
       <section class="card rooms-panel">
         <header class="flex flex-row flex-wrap items-center justify-between gap-2">
           <div>
@@ -235,6 +239,8 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
           </div>
         </section>
       </section>
+
+      {!allFull && <SimilarRooms building={b.id} />}
 
       {
         amenityGroups.length > 0 && (
