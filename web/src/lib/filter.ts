@@ -1,6 +1,8 @@
 // Search logic shared by the conditions, results and map pages (and facets.ts, which counts each filter
 // option). Runs in the browser against public/data/search-index.json.
 import { STAYS, unitCost } from './cost';
+import type { Text, Translator } from './i18n';
+import { toJapanese, type PlaceNames } from './places';
 import type { IndexProperty, IndexUnit, Operator, SearchIndex, Status } from './types';
 
 export interface Query {
@@ -64,39 +66,41 @@ export function typeOf(p: Pick<IndexProperty, 'c'>, u: Pick<IndexUnit, 'rc'>): s
 }
 
 /** The filter options in words, in the order the form shows them. */
-export const TYPE_LABELS: Record<string, string> = {
-  share: 'Share house',
-  social: 'Social residence',
-  flexapt: 'Furnished apartment',
-  apartment: 'Apartment',
-  house: 'Detached house',
-  hotel: 'Hotel stay',
-  other: 'Other',
+export const TYPE_LABELS: Record<string, Text> = {
+  share: 'type.share',
+  social: 'type.social',
+  flexapt: 'type.furnished',
+  apartment: 'type.apartment',
+  house: 'type.house',
+  hotel: 'type.hotel',
+  other: 'common.other',
 };
-export const RC_LABELS: Record<string, string> = { private: 'Private room', semi: 'Semi-private', dorm: 'Dormitory' };
-export const STRUCT_LABELS: Record<string, string> = { wood: 'Wood', steel: 'Steel frame', rc: 'Concrete (RC/SRC)', none: 'Not stated' };
+export const RC_LABELS: Record<string, Text> = { private: 'roomClass.private', semi: 'roomClass.semi', dorm: 'roomClass.dorm' };
+export const STRUCT_LABELS: Record<string, Text> = { wood: 'structure.wood', steel: 'structure.steel', rc: 'structure.concrete', none: 'common.notStated' };
 
 /** Type values from older links. */
 const TYPE_ALIASES: Record<string, string> = { oakapt: 'flexapt' };
 
-const CATEGORY_LABELS: Record<string, string> = {
-  SHAREHOUSE: 'Share house',
-  'SOCIAL RESIDENCE': 'Social residence',
-  'OAKHOUSE APARTMENT': 'Furnished apartment',
-  'FURNISHED APARTMENT': 'Furnished apartment',
-  APARTMENT: 'Apartment',
-  'APART & SHAREHOUSE': 'Share house & apartments',
-  'DETACHED HOUSE': 'Detached house',
-  'HOTEL STAY': 'Hotel stay',
+const CATEGORY_LABELS: Record<string, Text> = {
+  SHAREHOUSE: 'type.share',
+  'SOCIAL RESIDENCE': 'type.social',
+  'OAKHOUSE APARTMENT': 'type.furnished',
+  'FURNISHED APARTMENT': 'type.furnished',
+  APARTMENT: 'type.apartment',
+  'APART & SHAREHOUSE': 'type.mixed',
+  'DETACHED HOUSE': 'type.house',
+  'HOTEL STAY': 'type.hotel',
 };
 
 /** A building's category in words. New categories show as the operator writes them, without the capitals. */
-export const categoryLabel = (c: string) =>
-  CATEGORY_LABELS[c.toUpperCase()] ?? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase();
+export function categoryLabel(c: string, t: Translator) {
+  const label = CATEGORY_LABELS[c.toUpperCase()];
+  return label ? t(label) : c.charAt(0).toUpperCase() + c.slice(1).toLowerCase();
+}
 
-export const OPERATORS: Record<Operator, { name: string; site: string; url: string }> = {
-  o: { name: 'Oakhouse', site: 'oakhouse.jp', url: 'https://www.oakhouse.jp/eng/' },
-  x: { name: 'Xross House', site: 'x-house.co.jp', url: 'https://x-house.co.jp/en/' },
+export const OPERATORS: Record<Operator, { name: Text; site: string; url: string }> = {
+  o: { name: 'operator.oakhouse', site: 'oakhouse.jp', url: 'https://www.oakhouse.jp/eng/' },
+  x: { name: 'operator.xross', site: 'x-house.co.jp', url: 'https://x-house.co.jp/en/' },
 };
 
 /** A real calendar date as YYYY-MM-DD (not 2027-02-31, which a date input would show as empty), else null. */
@@ -330,10 +334,18 @@ export function search(index: SearchIndex, q: Query): { groups: Group[]; unitCou
 }
 
 let indexPromise: Promise<SearchIndex> | null = null;
-export function loadIndex(base: string): Promise<SearchIndex> {
-  indexPromise ??= fetch(`${base}data/search-index.json`).then((r) => {
-    if (!r.ok) throw new Error(`search index: HTTP ${r.status}`);
-    return r.json();
-  });
+/** Download the listings, once per page. On a Japanese page with Japanese place names. */
+export function loadIndex(t: Translator): Promise<SearchIndex> {
+  indexPromise ??= (async () => {
+    const get = async (file: string) => {
+      const r = await fetch(import.meta.env.BASE_URL + file);
+      if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+      return r.json();
+    };
+    const index = get('data/search-index.json');
+    if (t.lang !== 'ja') return index;
+    const names: PlaceNames = await get('ja/places.json').catch(() => ({ areas: {}, stations: {} })); // English will do
+    return toJapanese(await index, names);
+  })();
   return indexPromise;
 }

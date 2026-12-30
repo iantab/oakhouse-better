@@ -82,6 +82,18 @@ Then commit `scraper/geocode.json` and `web/src/data/{stations,lines}.json`.
   2 requests a second, so the scraper stays near 1 a second and a run takes about an hour. **Don't speed this up.**
   If the site starts blocking anyway, the scraper waits 5 minutes, then stops without deploying.
 
+## Languages
+
+The site is in English, and in Japanese under `/ja/`. Every page is built once per language from the same file in
+`web/src/pages/[...lang]/`, with its texts in two files that share their keys:
+
+- `web/src/i18n/en.json` and `web/src/i18n/ja.json` hold everything the site itself says. To change a text, edit it
+  in both. To add one, add its key to both and write `t('the.key')` in the page.
+- `web/src/i18n/listings.ja.json` has the Japanese for words that come from the listings, which are scraped in
+  English (amenities, fees, lease terms). A word that isn't there shows in English.
+
+Station, line and area names come with the data, in both languages.
+
 ## Good to know
 
 - Walking times are estimates: straight-line distance to the nearest OpenStreetMap stations at 80 m a minute,

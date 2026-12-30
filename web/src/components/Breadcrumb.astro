@@ -1,14 +1,17 @@
 ---
+import { translator } from '../lib/i18n';
+
 // Basecoat breadcrumb. Items after the `current` one are upcoming steps, shown dimmed.
 // `id` lets page scripts retarget a link.
 interface Props {
   items: { label: string; href?: string; id?: string; current?: boolean }[];
 }
+const t = translator(Astro.params.lang);
 const { items } = Astro.props;
 const currentAt = items.findIndex((item) => item.current);
 ---
 
-<nav class="breadcrumb mb-6" aria-label="Breadcrumb">
+<nav class="breadcrumb mb-6" aria-label={t('nav.breadcrumb')}>
   <ol>
     {
       items.map((item, i) => (

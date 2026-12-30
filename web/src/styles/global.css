@@ -7,6 +7,8 @@
 
 @layer base {
   body { @apply font-sans antialiased; }
+  /* Break Japanese headings between phrases, not in the middle of a word */
+  :lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; }
 }
 
 @layer components {

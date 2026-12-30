@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { describeSearch } from '../src/lib/describe';
 import { parseQuery, search } from '../src/lib/filter';
+import { translator } from '../src/lib/i18n';
 import { findSearch, newRooms, openSearch, removeSearch, restoreSearch, savedSearches, saveSearch, searchNews } from '../src/lib/searches';
 import { index } from './sample';
 
@@ -65,5 +66,5 @@ test.each([
   ['type=share&type=social&rc=private&walk=10&am=aircon', 'Tokyo · ≤ 10 min walk · Share house or Social residence · Private room · Air conditioner'],
   ['szmin=10&age=0&struct=none&op=x&by=2027-01-15', 'Tokyo · free by 2027-01-15 · from 10 m² · Xross House · structure not stated · new building'],
 ])('names a search: %s', (q, name) => {
-  expect(describeSearch('Tokyo', parseQuery(params(q)), { aircon: 'Air conditioner' })).toBe(name);
+  expect(describeSearch('Tokyo', parseQuery(params(q)), { aircon: 'Air conditioner' }, translator('en'))).toBe(name);
 });

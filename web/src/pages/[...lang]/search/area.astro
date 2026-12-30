@@ -1,22 +1,25 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Breadcrumb from '../../components/Breadcrumb.astro';
-import Chevron from '../../components/Chevron.astro';
-import { getData } from '../../lib/data';
-import { groupTokyo } from '../../lib/tokyo';
-import { num } from '../../lib/format';
+import Base from '../../../layouts/Base.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Chevron from '../../../components/Chevron.astro';
+import { getData } from '../../../lib/data';
+import { groupTokyo } from '../../../lib/tokyo';
+import { num } from '../../../lib/format';
+import { bothLanguages, translator } from '../../../lib/i18n';
 
-const base = import.meta.env.BASE_URL;
-const { areas } = getData();
+export const getStaticPaths = bothLanguages;
+
+const t = translator(Astro.params.lang);
+const { areas } = getData(t.lang);
 ---
 
-<Base title="Search by area">
+<Base title={t('home.byArea')}>
   <Breadcrumb
     items={[
-      { label: 'Home', href: base },
-      { label: '1. Choose areas', current: true },
-      { label: '2. Conditions' },
-      { label: '3. Results' },
+      { label: t('nav.home'), href: t.home },
+      { label: t('steps.areas'), current: true },
+      { label: t('steps.conditions') },
+      { label: t('steps.results') },
     ]}
   />
 
@@ -25,10 +28,10 @@ const { areas } = getData();
     are name-less "select all" helpers (Tokyo 23-ward groups). Parent and helper states are derived
     from the wards by the script below.
   */}
-  <form class="card form-card" method="get" action={`${base}conditions/`} id="area-form">
+  <form class="card form-card" method="get" action={`${t.home}conditions/`} id="area-form">
     <header>
-      <h1>Where do you want to live?</h1>
-      <p>Tick a whole prefecture or region, or open it to pick individual wards and cities. Numbers are rooms listed.</p>
+      <h1>{t('areas.title')}</h1>
+      <p>{t('areas.text')}</p>
     </header>
     <section>
       <div class="accordion">
@@ -54,14 +57,14 @@ const { areas } = getData();
                             <legend>
                               <label class="label">
                                 <input class="input" type="checkbox" data-children={paths(wards23.groups.flatMap((g) => g.wards))} />
-                                Tokyo 23 wards <span class="count">{num(wards23.units)}</span>
+                                {t('areas.tokyo23')} <span class="count">{num(wards23.units)}</span>
                               </label>
                             </legend>
                             {wards23.groups.map((g) => (
                               <div class="flex flex-col gap-3 ps-6">
                                 <label class="label">
                                   <input class="input" type="checkbox" data-children={paths(g.wards)} />
-                                  {g.name} <span class="count">{num(g.units)}</span>
+                                  {t(g.name)} <span class="count">{num(g.units)}</span>
                                 </label>
                                 <div class="checks ps-6">
                                   {g.wards.map((w) => (
@@ -80,7 +83,7 @@ const { areas } = getData();
                             <legend>
                               <label class="label">
                                 <input class="input" type="checkbox" data-children={paths(rest.wards)} />
-                                Rest of Tokyo (Tama area) <span class="count">{num(rest.units)}</span>
+                                {t('areas.tokyoRest')} <span class="count">{num(rest.units)}</span>
                               </label>
                             </legend>
                             <div class="checks ps-6">
@@ -126,16 +129,17 @@ const { areas } = getData();
       {areas.length === 0 && <p class="text-muted-foreground">No listing data yet. Run the scraper or <code>npm run data:pull</code>.</p>}
     </section>
     <footer class="sticky-submit border-t">
-      <button class="btn" type="submit">Next: set conditions</button>
-      <span class="text-sm text-muted-foreground" id="area-summary">No areas selected (searches everywhere)</span>
-      <button class="btn" data-variant="link" data-size="sm" type="button" id="area-clear" hidden>Clear</button>
+      <button class="btn" type="submit">{t('picker.next')}</button>
+      <span class="text-sm text-muted-foreground" id="area-summary">{t('areas.none')}</span>
+      <button class="btn" data-variant="link" data-size="sm" type="button" id="area-clear" hidden>{t('picker.clear')}</button>
     </footer>
   </form>
 </Base>
 
 <script>
-  import { parseQuery } from '../../lib/filter';
-  import { setupPicker } from '../../lib/form';
+  import { parseQuery } from '../../../lib/filter';
+  import { setupPicker } from '../../../lib/form';
+  import { t } from '../../../lib/page-lang';
 
   const form = document.getElementById('area-form') as HTMLFormElement;
   const summary = document.getElementById('area-summary')!;
@@ -167,11 +171,11 @@ const { areas } = getData();
       box.indeterminate = on > 0 && on < ls.length;
     }
     const n = submitted().length;
-    summary.textContent = n ? `${n} area${n > 1 ? 's' : ''} selected` : 'No areas selected (searches everywhere)';
+    summary.textContent = n ? t('picker.selected', { places: t.count(n, 'area') }) : t('areas.none');
     clear.hidden = !n;
   }
 
-  const syncUrl = setupPicker(form, import.meta.env.BASE_URL, ['area'], () => submitted().map((b) => ['area', b.value]));
+  const syncUrl = setupPicker(form, t.home, ['area'], () => submitted().map((b) => ['area', b.value]));
 
   form.addEventListener('change', (e) => {
     const box = e.target as HTMLInputElement;

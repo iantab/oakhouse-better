@@ -5,19 +5,20 @@
 import { getData } from '../lib/data';
 import { STAYS } from '../lib/cost';
 import { OPERATORS, RC_LABELS, STRUCT_LABELS, TYPE_LABELS, typeOf } from '../lib/filter';
-import { plural } from '../lib/format';
+import { translator, type Text } from '../lib/i18n';
 import Chevron from './Chevron.astro';
 
 interface Props {
   compact?: boolean;
 }
 const { compact = false } = Astro.props;
-const { amenities, index } = getData();
+const t = translator(Astro.params.lang);
+const { amenities, index } = getData(t.lang);
 /** Whether any listing is of a type we have no option for (a category the operator has just added). */
 const buildings = new Map(index.properties.map((p) => [p.id, p]));
 const hasOther = index.units.some((u) => typeOf(buildings.get(u.p)!, u) === 'other');
 const types = Object.entries(TYPE_LABELS).filter(([value]) => value !== 'other' || hasOther);
-const LEASES: Record<string, string> = { flexapt: 'flexible lease', apartment: 'standard lease', house: 'standard lease' };
+const LEASES: Record<string, Text> = { flexapt: 'lease.flexible', apartment: 'lease.standard', house: 'lease.standard' };
 // Shown next to the price instead of in the Contract group (they're cost questions).
 const COST_KEYS = ['no_key_money', 'no_deposit'];
 const costToggles = COST_KEYS.map((key) => amenities.items.find((a) => a.key === key)).filter((a) => a != null);
@@ -27,7 +28,7 @@ const groups = Object.entries(amenities.groups).map(([key, label]) => ({
   items: amenities.items.filter((a) => a.group === key && !COST_KEYS.includes(a.key)),
 }));
 const rents = [30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 300000];
-const k = (n: number) => `¥${(n / 1000).toLocaleString('en-US')}k`;
+const k = (n: number) => (t.lang === 'ja' ? `${n / 10000}万円` : `¥${(n / 1000).toLocaleString('en-US')}k`);
 // 10–70 m² in 5s, then 80/90/100 ("No maximum" still includes the few bigger units)
 const sizes = [...Array.from({ length: 13 }, (_, i) => 10 + i * 5), 80, 90, 100];
 const ages = [5, 10, 15, 20, 25, 30];
@@ -37,15 +38,15 @@ const ages = [5, 10, 15, 20, 25, 30];
 
 <div class="flex flex-col gap-6">
   <fieldset class="fieldset">
-    <legend>Monthly cost <span class="font-normal text-muted-foreground">(rent + maintenance)</span></legend>
+    <legend>{t('filters.cost')} <span class="font-normal text-muted-foreground">{t('filters.costNote')}</span></legend>
     <div class="flex flex-wrap items-center gap-2">
-      <select class="select" name="rmin" aria-label="Minimum monthly cost">
-        <option value="">No minimum</option>
+      <select class="select" name="rmin" aria-label={t('filters.costMin')}>
+        <option value="">{t('filters.noMin')}</option>
         {rents.map((r) => <option value={r}>{k(r)}</option>)}
       </select>
-      <span class="text-sm text-muted-foreground">to</span>
-      <select class="select" name="rmax" aria-label="Maximum monthly cost">
-        <option value="">No maximum</option>
+      <span class="text-sm text-muted-foreground">{t('filters.to')}</span>
+      <select class="select" name="rmax" aria-label={t('filters.costMax')}>
+        <option value="">{t('filters.noMax')}</option>
         {rents.map((r) => <option value={r}>{k(r)}</option>)}
       </select>
     </div>
@@ -57,101 +58,101 @@ const ages = [5, 10, 15, 20, 25, 30];
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Length of stay <span class="font-normal text-muted-foreground">(shows the total cost)</span></legend>
-    <select class="select w-fit" name="stay" aria-label="Length of stay">
-      <option value="">Not set</option>
-      {STAYS.map((m) => <option value={m}>{plural(m, 'month')}</option>)}
+    <legend>{t('filters.stay')} <span class="font-normal text-muted-foreground">{t('filters.stayNote')}</span></legend>
+    <select class="select w-fit" name="stay" aria-label={t('filters.stay')}>
+      <option value="">{t('filters.notSet')}</option>
+      {STAYS.map((m) => <option value={m}>{t.count(m, 'month')}</option>)}
     </select>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Room size</legend>
+    <legend>{t('filters.size')}</legend>
     <div class="flex flex-wrap items-center gap-2">
-      <select class="select" name="szmin" aria-label="Minimum room size">
-        <option value="">No minimum</option>
+      <select class="select" name="szmin" aria-label={t('filters.sizeMin')}>
+        <option value="">{t('filters.noMin')}</option>
         {sizes.map((s) => <option value={s}>{s} m²</option>)}
       </select>
-      <span class="text-sm text-muted-foreground">to</span>
-      <select class="select" name="szmax" aria-label="Maximum room size">
-        <option value="">No maximum</option>
+      <span class="text-sm text-muted-foreground">{t('filters.to')}</span>
+      <select class="select" name="szmax" aria-label={t('filters.sizeMax')}>
+        <option value="">{t('filters.noMax')}</option>
         {sizes.map((s) => <option value={s}>{s} m²</option>)}
       </select>
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Operator</legend>
+    <legend>{t('filters.operator')}</legend>
     <div class="checks">
       {Object.entries(OPERATORS).map(([key, op]) => (
-        <label class="label"><input class="input" type="checkbox" name="op" value={key} /> {op.name} <span class="count" data-count></span></label>
+        <label class="label"><input class="input" type="checkbox" name="op" value={key} /> {t(op.name)} <span class="count" data-count></span></label>
       ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Type</legend>
+    <legend>{t('filters.type')}</legend>
     <div class="checks">
       {types.map(([value, label]) => (
         <label class="label">
           <input class="input" type="checkbox" name="type" value={value} />
-          <span>{label} {LEASES[value] && <span class="text-muted-foreground">({LEASES[value]})</span>} <span class="count" data-count></span></span>
+          <span>{t(label)} {LEASES[value] && <span class="text-muted-foreground">{t(LEASES[value])}</span>} <span class="count" data-count></span></span>
         </label>
       ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Share-house room</legend>
+    <legend>{t('filters.roomClass')}</legend>
     <div class="checks">
       {Object.entries(RC_LABELS).map(([value, label]) => (
-        <label class="label"><input class="input" type="checkbox" name="rc" value={value} /> {label} <span class="count" data-count></span></label>
+        <label class="label"><input class="input" type="checkbox" name="rc" value={value} /> {t(label)} <span class="count" data-count></span></label>
       ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Building structure</legend>
+    <legend>{t('filters.structure')}</legend>
     <div class="checks">
       {Object.entries(STRUCT_LABELS).map(([value, label]) => (
-        <label class="label"><input class="input" type="checkbox" name="struct" value={value} /> {label} <span class="count" data-count></span></label>
+        <label class="label"><input class="input" type="checkbox" name="struct" value={value} /> {t(label)} <span class="count" data-count></span></label>
       ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Building age</legend>
-    <select class="select w-fit" name="age" aria-label="Maximum building age">
-      <option value="">Any</option>
-      <option value="0">New (under 1 year)</option>
-      {ages.map((a) => <option value={a}>{a} years or less</option>)}
+    <legend>{t('filters.age')}</legend>
+    <select class="select w-fit" name="age" aria-label={t('filters.ageMax')}>
+      <option value="">{t('filters.any')}</option>
+      <option value="0">{t('filters.ageNew')}</option>
+      {ages.map((a) => <option value={a}>{t('filters.ageYears', { n: a })}</option>)}
     </select>
     {/* About 1 in 7 listings don't state an age; only applies when an age is picked */}
-    <label class="label"><input class="input" type="checkbox" name="ageu" value="1" /> Include listings with unknown age <span class="count" data-count></span></label>
+    <label class="label"><input class="input" type="checkbox" name="ageu" value="1" /> {t('filters.ageUnknown')} <span class="count" data-count></span></label>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Walk to station</legend>
-    <select class="select w-fit" name="walk" aria-label="Maximum walk to station">
-      <option value="">Any</option>
-      {[5, 7, 10, 15, 20].map((m) => <option value={m}>{m} min or less</option>)}
+    <legend>{t('filters.walk')}</legend>
+    <select class="select w-fit" name="walk" aria-label={t('filters.walkMax')}>
+      <option value="">{t('filters.any')}</option>
+      {[5, 7, 10, 15, 20].map((m) => <option value={m}>{t('filters.walkMinutes', { n: m })}</option>)}
     </select>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Availability</legend>
+    <legend>{t('filters.availability')}</legend>
     {/* Available + Soon is the default (DEFAULT_AVAIL in lib/filter.ts); the URL omits it */}
     <div class="flex flex-wrap gap-x-6 gap-y-3">
-      <label class="label"><input class="input" type="checkbox" name="avail" value="a" checked /> Available <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="avail" value="s" checked /> Soon <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="avail" value="f" /> Full <span class="count" data-count></span></label>
+      <label class="label"><input class="input" type="checkbox" name="avail" value="a" checked /> {t('status.available')} <span class="count" data-count></span></label>
+      <label class="label"><input class="input" type="checkbox" name="avail" value="s" checked /> {t('status.soon')} <span class="count" data-count></span></label>
+      <label class="label"><input class="input" type="checkbox" name="avail" value="f" /> {t('status.full')} <span class="count" data-count></span></label>
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
-    <legend>Move in by</legend>
-    <input class="input w-fit" type="date" name="by" aria-label="Move in by" />
+    <legend>{t('filters.moveIn')}</legend>
+    <input class="input w-fit" type="date" name="by" aria-label={t('filters.moveIn')} />
     {/* A few "Soon" rooms don't say when; only applies when a date is picked */}
-    <label class="label"><input class="input" type="checkbox" name="byu" value="1" /> Include rooms with no date given <span class="count" data-count></span></label>
+    <label class="label"><input class="input" type="checkbox" name="byu" value="1" /> {t('filters.moveInUnknown')} <span class="count" data-count></span></label>
   </fieldset>
 
   {

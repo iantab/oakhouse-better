@@ -2,8 +2,10 @@
 // Warns visitors when the listings are old: when scrapes fail, the site keeps its last good data and isn't
 // rebuilt, so the age has to be checked in the browser.
 import { getData } from '../lib/data';
+import { translator } from '../lib/i18n';
 import { icon } from '../lib/icons';
 
+const t = translator(Astro.params.lang);
 const { updated } = getData().meta;
 ---
 
@@ -11,11 +13,9 @@ const { updated } = getData().meta;
   updated && (
     <div class="alert stale-notice mb-6" role="status" data-stale-notice data-updated={updated} hidden>
       <Fragment set:html={icon('alert', 16)} />
-      <h2>
-        These listings are <span data-age>several</span> days old
-      </h2>
+      <h2 set:html={t('stale.title', { n: '<span data-age>…</span>' })} />
       <section>
-        <p>Newer data couldn't be collected, so prices and vacancies may have changed. Check the operator's page before you decide.</p>
+        <p>{t('stale.text')}</p>
       </section>
     </div>
   )

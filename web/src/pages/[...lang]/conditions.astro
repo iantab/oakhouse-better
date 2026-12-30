@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ConditionsFields from '../../components/ConditionsFields.astro';
+import { locationNames } from '../../lib/data';
+import { bothLanguages, translator } from '../../lib/i18n';
+
+export const getStaticPaths = bothLanguages;
+
+const t = translator(Astro.params.lang);
+---
+
+<Base title={t('conditions.title')} noindex>
+  <Breadcrumb
+    items={[
+      { label: t('nav.home'), href: t.home },
+      { label: t('steps.location'), href: `${t.home}search/area/`, id: 'back-link' },
+      { label: t('steps.conditions'), current: true },
+      { label: t('steps.results') },
+    ]}
+  />
+
+  <form class="card form-card" method="get" action={`${t.home}results/`} id="conditions-form" data-names={JSON.stringify(locationNames(t.lang))}>
+    <header>
+      <h1>{t('conditions.heading')}</h1>
+      <p>{t('conditions.searching')} <strong class="text-foreground" id="location">{t('location.anywhere')}</strong> · <a class="link" id="change-link" href={`${t.home}search/area/`}>{t('location.change')}</a></p>
+    </header>
+    {/* Picked on the results page; passed through so "change" and the breadcrumbs don't lose it */}
+    <input type="hidden" name="sort" />
+    <section>
+      <ConditionsFields />
+    </section>
+    <footer class="sticky-submit border-t">
+      <button class="btn" data-size="lg" type="submit" id="show">{t('conditions.show')}</button>
+      <span class="text-sm text-muted-foreground" id="match-detail"></span>
+    </footer>
+  </form>
+</Base>
+
+<script>
+  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm } from '../../lib/form';
+  import { loadIndex, parseQuery } from '../../lib/filter';
+  import { showFacets } from '../../lib/facets';
+  import { t } from '../../lib/page-lang';
+
+  const form = document.getElementById('conditions-form') as HTMLFormElement;
+  const params = new URLSearchParams(location.search);
+  setupFilterForm(form, params);
+
+  document.getElementById('location')!.textContent = describeLocation(params, JSON.parse(form.dataset.names!), t);
+
+  const show = document.getElementById('show')!;
+  const detail = document.getElementById('match-detail')!;
+  async function update() {
+    // The location links carry the conditions set so far
+    const picker = pickerUrl(t.home, formToParams(form));
+    for (const id of ['back-link', 'change-link']) (document.getElementById(id) as HTMLAnchorElement).href = picker;
+    try {
+      const facets = showFacets(form, await loadIndex(t), parseQuery(formToParams(form)), t);
+      show.textContent = t('conditions.showRooms', { rooms: t.count(facets.rooms, 'room') });
+      detail.textContent = t('conditions.inProperties', { properties: t.count(facets.properties, 'property') });
+    } catch {
+      show.textContent = t('conditions.show');
+    }
+  }
+  form.addEventListener('change', update);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    location.href = `${t.home}results/${queryString(formToParams(form))}`;
+  });
+  update();
+</script>
