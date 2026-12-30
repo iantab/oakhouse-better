@@ -206,10 +206,15 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
   };
 
+  // Resizing the window moves the map many times a second, and Safari only allows 100 history updates in 30 seconds
+  let saving: ReturnType<typeof setTimeout>;
   map.on('moveend', () => {
-    if (!fitted) return;
-    const view: View = { center: map.getCenter().toArray(), zoom: map.getZoom() };
-    history.replaceState({ ...history.state, map: view }, '');
+    clearTimeout(saving);
+    if (!fitted && !last) return; // all of Japan, until the data arrives
+    saving = setTimeout(() => {
+      const view: View = { center: map.getCenter().toArray(), zoom: map.getZoom() };
+      history.replaceState({ ...history.state, map: view }, '');
+    }, 300);
   });
 
   // Re-adds our source/layers after a style change (theme toggle) as well as on first load
