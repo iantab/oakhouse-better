@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import NameSearch from '../components/NameSearch.astro';
 import { getData } from '../lib/data';
 import { num } from '../lib/format';
 
@@ -14,6 +15,7 @@ const { meta, areas } = getData();
       Share houses, social residences and furnished apartments from Oakhouse and Xross House in one search:
       pick where you want to live, then narrow it down by price, room and building.
     </p>
+    <NameSearch />
   </section>
 
   <div class="mt-8 grid gap-4 md:grid-cols-3">

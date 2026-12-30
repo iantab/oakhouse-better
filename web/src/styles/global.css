@@ -86,6 +86,20 @@
   /* Taken off the list, but shown until the page is left, so a slip is easy to undo */
   .compare .is-removed { @apply opacity-40; }
 
+  /* Home: search by name, with the matches in a panel under the box */
+  .name-search { @apply relative mt-6; }
+  .name-search .input { @apply h-12 ps-11 text-base; }
+  .name-search .search-icon { @apply pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground; }
+  .name-search .matches { @apply absolute inset-x-0 top-full z-20 mt-2 max-h-[min(70vh,32rem)] overflow-auto rounded-xl bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-foreground/10; }
+  .name-search .matches h2 { @apply px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground; }
+  .name-search .matches .count { @apply ms-1 text-xs; }
+  .name-search .matches a { @apply flex gap-3 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none; }
+  .name-search .matches a svg { @apply mt-0.5 shrink-0 text-primary; }
+  .name-search .matches :is(strong, small) { @apply block; }
+  .name-search .matches strong { @apply text-sm font-medium; }
+  .name-search .matches small { @apply text-xs text-muted-foreground; }
+  .name-search .matches p { @apply px-2 py-3 text-sm text-muted-foreground; }
+
   /* Home: search method tiles */
   .tile { @apply transition-shadow hover:shadow-md hover:ring-primary/40; }
   .tile-icon { @apply mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary; }

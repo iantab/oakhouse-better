@@ -3,10 +3,10 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import Chevron from '../../components/Chevron.astro';
 import { linesWithListings } from '../../lib/data';
-import { num } from '../../lib/format';
+import { num, plural } from '../../lib/format';
 
 const base = import.meta.env.BASE_URL;
-const lines = linesWithListings(20);
+const lines = linesWithListings();
 const byOperator = new Map<string, typeof lines>();
 for (const l of lines) {
   const op = l.operator ?? 'Other';
@@ -46,13 +46,19 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
               {opLines.map((line) => (
                 <details data-name={`${line.name} ${line.name_ja ?? ''} ${line.ref ?? ''}`.toLowerCase()}>
                   <summary>
-                    <label class="label">
-                      <span class="line-swatch" style={line.colour ? `background:${line.colour}` : undefined} />
-                      <input class="input" type="checkbox" name="line" value={line.id} />
-                      {line.name}
-                      {line.ref && <span class="badge" data-variant="outline">{line.ref}</span>}
-                      <span class="count">{line.stations.length} stations</span>
-                    </label>
+                    {line.id ? (
+                      <label class="label">
+                        <span class="line-swatch" style={line.colour ? `background:${line.colour}` : undefined} />
+                        <input class="input" type="checkbox" name="line" value={line.id} />
+                        {line.name}
+                        {line.ref && <span class="badge" data-variant="outline">{line.ref}</span>}
+                        <span class="count">{plural(line.stations.length, 'station')}</span>
+                      </label>
+                    ) : (
+                      <span class="label">
+                        {line.name} <span class="count">{plural(line.stations.length, 'station')}</span>
+                      </span>
+                    )}
                     <Chevron />
                   </summary>
                   <section class="ps-6">

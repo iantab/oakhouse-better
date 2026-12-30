@@ -1,0 +1,116 @@
+---
+// Search box for a station, area or building by name (home page). Suggestions are plain links under the box.
+import { icon } from '../lib/icons';
+---
+
+<form class="name-search" role="search" data-base={import.meta.env.BASE_URL}>
+  <label class="sr-only" for="name-search">Station, area or building name</label>
+  <div class="relative">
+    <Fragment set:html={icon('search', 18, 'search-icon')} />
+    <input class="input" id="name-search" type="search" autocomplete="off" spellcheck="false" placeholder="Station, area or building name" aria-controls="name-matches" />
+  </div>
+  <div class="matches" id="name-matches" hidden></div>
+  <p class="sr-only" role="status"></p>
+</form>
+
+<script>
+  import { esc, num, plural } from '../lib/format';
+  import { icon, type IconName } from '../lib/icons';
+  import { searchNames, type NameEntry, type NameKind } from '../lib/names';
+
+  const KINDS: Record<NameKind, [label: string, icon: IconName]> = {
+    station: ['Stations', 'train'],
+    area: ['Areas', 'pin'],
+    building: ['Buildings', 'home'],
+  };
+
+  const form = document.querySelector<HTMLFormElement>('.name-search')!;
+  const input = form.querySelector('input')!;
+  const panel = form.querySelector<HTMLElement>('.matches')!;
+  const status = form.querySelector<HTMLElement>('[role="status"]')!;
+  const base = form.dataset.base!;
+  const links = () => [...panel.querySelectorAll('a')];
+
+  let names: Promise<NameEntry[]> | null = null;
+  function loadNames() {
+    names ??= fetch(`${base}names.json`).then((r) => {
+      if (!r.ok) throw new Error(`names: HTTP ${r.status}`);
+      return r.json();
+    });
+    names.catch(() => (names = null)); // try again next time
+    return names;
+  }
+
+  /** Counts what was asked for, so a list that finishes loading after the box changed or closed is dropped. */
+  let turn = 0;
+
+  /** Show what matches the box. Resolves to whether it did, or had been overtaken. */
+  async function show() {
+    const mine = ++turn;
+    const text = input.value;
+    if (!text.trim()) {
+      hide();
+      return false;
+    }
+    let html: string;
+    let message: string;
+    try {
+      const matches = searchNames(await loadNames(), text);
+      const total = matches.reduce((n, m) => n + m.total, 0);
+      message = total ? `${plural(total, 'match', 'matches')}` : `Nothing found for “${text.trim()}”.`;
+      html = matches
+        .map(({ kind, entries, total }) => {
+          const [label, symbol] = KINDS[kind];
+          const more = total - entries.length;
+          return `<section aria-label="${label}">
+            <h2>${label}${more ? ` <span class="count">${entries.length} of ${num(total)}</span>` : ''}</h2>
+            <ul>${entries.map(([, name, detail, path]) => `<li><a href="${esc(base + path)}">${icon(symbol, 16)}<span><strong>${esc(name)}</strong><small>${esc(detail)}</small></span></a></li>`).join('')}</ul>
+          </section>`;
+        })
+        .join('');
+    } catch {
+      message = 'The names could not be loaded. Check your connection and try again.';
+      html = '';
+    }
+    if (mine !== turn) return false;
+    panel.innerHTML = html || `<p>${esc(message)}</p>`;
+    status.textContent = message;
+    panel.hidden = false;
+    return true;
+  }
+
+  function hide() {
+    turn++;
+    panel.hidden = true;
+    status.textContent = '';
+  }
+
+  input.addEventListener('input', show);
+  input.addEventListener('focus', () => {
+    loadNames().catch(() => {});
+    show();
+  });
+  // Enter opens the first match
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await show()) links()[0]?.click();
+  });
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      e.preventDefault(); // keeps what was typed
+      input.focus();
+      hide();
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !panel.hidden && !e.isComposing) {
+      e.preventDefault();
+      const stops = [input, ...links()];
+      const at = stops.indexOf(document.activeElement as HTMLAnchorElement);
+      stops[(at + (e.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length].focus();
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!form.contains(e.target as Node)) hide();
+  });
+  form.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !form.contains(e.relatedTarget as Node)) hide();
+  });
+</script>
