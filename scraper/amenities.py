@@ -294,7 +294,7 @@ def xross_property_amenities(prop: dict[str, Any]) -> tuple[set[str], set[str]]:
         contract.add("utilities_included")
     if prop["discounts"]:
         contract.add("campaign")
-    if re.search(r"as short as one month", b.get("Contract Period", "")):
+    if "move out early" in b.get("Contract Period", ""):
         contract.add("short_term")
     if re.match(r"No smoking", b.get("About smoking", ""), re.I):
         contract.add("non_smoking")

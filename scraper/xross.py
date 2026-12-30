@@ -473,6 +473,10 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
     for k in ("Contract Period", "Guarantee company"):
         if k in building:
             building[k] = building[k].split("*")[0].strip()
+    # "This is a one-year fixed-term lease agreement. However, you can move out early …. Therefore, you can stay for as
+    # short as one month.": the first sentence alone would say the opposite
+    if "as short as one month" in building.get("Contract Period", ""):
+        building["Contract Period"] = "One-year fixed-term lease. You can move out early with one month's notice."
 
     # Icons say what there is ("Washing machine", "Elevator"); the list below them describes some of it further
     shared = {label: [{"label": label, "icon": None}] for label in map(_text, tree.css("#pd-facility .c-ico-list .txt"))}
