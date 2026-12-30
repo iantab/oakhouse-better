@@ -221,7 +221,7 @@
   "room.type": "部屋タイプ",
   "station.minutes": "{n}分",
   "station.walk": "徒歩{n}分",
-  "station.nameAndWalk": "{station}駅 徒歩{n}分",
+  "station.nameAndWalk": "{station} 徒歩{n}分",
   "shortlist.saveRoom": "部屋{number}をお気に入りに追加",
   "shortlist.save": "お気に入りに追加",
   "shortlist.unsave": "お気に入りから削除",

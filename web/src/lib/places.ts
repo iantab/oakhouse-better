@@ -26,7 +26,7 @@ export function placeNames(index: SearchIndex, areas: AreaNode[], stations: Stat
   eachArea(areas, (a, path) => {
     if (a.name_ja) names.areas[path] = a.name_ja;
   });
-  for (const s of stations) if (s.name_ja && used.has(s.id)) names.stations[s.id] = s.name_ja.replace(/駅$/, ''); // the pages add it
+  for (const s of stations) if (s.name_ja && used.has(s.id)) names.stations[s.id] = s.name_ja;
   return names;
 }
 

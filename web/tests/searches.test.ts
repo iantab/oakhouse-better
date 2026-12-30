@@ -15,16 +15,16 @@ beforeEach(() => {
 
 describe('saved searches', () => {
   test('a search is the same one in another order, sorting, page or length of stay', () => {
-    saveSearch(params('area=tokyo&rmax=60000&sort=walk&page=3'), 'Tokyo', MON);
-    expect(savedSearches()).toEqual([{ query: '?area=tokyo&rmax=60000&sort=walk', name: 'Tokyo', seen: MON, before: MON }]);
+    saveSearch(params('area=tokyo&rmax=60000&sort=walk&page=3'), 'Tokyo', 'en', MON);
+    expect(savedSearches()).toEqual([{ query: '?area=tokyo&rmax=60000&sort=walk', name: 'Tokyo', lang: 'en', seen: MON, before: MON }]);
     expect(findSearch(params('rmax=60000&area=tokyo&stay=6'))?.name).toBe('Tokyo');
     expect(findSearch(params('area=tokyo'))).toBeUndefined();
-    saveSearch(params('rmax=60000&area=tokyo'), 'Again', TUE);
+    saveSearch(params('rmax=60000&area=tokyo'), 'Again', 'en', TUE);
     expect(savedSearches()).toHaveLength(1);
   });
 
   test('what is new stays marked until there are newer listings', () => {
-    saveSearch(params('area=tokyo'), 'Tokyo', MON);
+    saveSearch(params('area=tokyo'), 'Tokyo', 'en', MON);
     expect(openSearch(params('area=tokyo'), MON)).toMatchObject({ seen: MON, before: MON });
     expect(openSearch(params('area=tokyo'), TUE)).toMatchObject({ seen: TUE, before: MON });
     expect(openSearch(params('area=tokyo'), TUE)).toMatchObject({ seen: TUE, before: MON }); // reloaded
@@ -34,7 +34,7 @@ describe('saved searches', () => {
   });
 
   test('a removed search can be put back as it was', () => {
-    saveSearch(params(''), 'Anywhere', MON);
+    saveSearch(params(''), 'Anywhere', 'en', MON);
     const [saved] = savedSearches();
     removeSearch(saved);
     expect(savedSearches()).toEqual([]);
@@ -54,7 +54,7 @@ describe('saved searches', () => {
     localStorage.setItem('searches', '[{"query":"?a=b"},null,3]');
     expect(savedSearches()).toEqual([]);
     vi.stubGlobal('localStorage', undefined);
-    saveSearch(params('area=osaka'), 'Osaka', MON);
+    saveSearch(params('area=osaka'), 'Osaka', 'en', MON);
     expect(findSearch(params('area=osaka'))?.name).toBe('Osaka');
   });
 });

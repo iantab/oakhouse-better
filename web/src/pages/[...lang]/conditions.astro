@@ -63,7 +63,10 @@ const t = translator(Astro.params.lang);
       show.textContent = t('conditions.show');
     }
   }
-  form.addEventListener('change', update);
+  form.addEventListener('change', () => {
+    history.replaceState(null, '', queryString(formToParams(form)) || location.pathname); // for Back, and the other language
+    update();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     location.href = `${t.home}results/${queryString(formToParams(form))}`;

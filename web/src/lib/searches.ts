@@ -2,6 +2,7 @@
 // visit; the home page lists them (SavedSearches.astro).
 import { parseQuery, search, type Group } from './filter';
 import { queryString } from './form';
+import type { Lang } from './i18n';
 import { storedList } from './stored';
 import type { SearchIndex } from './types';
 
@@ -10,6 +11,8 @@ export interface SavedSearch {
   query: string;
   /** What it looks for, in words. */
   name: string;
+  /** The language of `name`; English when missing. */
+  lang?: Lang;
   /** `updated` of the listings it was last opened with, and of those before that. Rooms that became free after `before`
    *  are new to the visitor; keeping both leaves them marked until there are newer listings. */
   seen: string;
@@ -33,10 +36,10 @@ const paramsOf = (s: SavedSearch) => new URLSearchParams(s.query);
 /** The saved search that finds the same rooms as these params, if there is one. */
 export const findSearch = (params: URLSearchParams) => savedSearches().find((s) => identity(paramsOf(s)) === identity(params));
 
-export function saveSearch(params: URLSearchParams, name: string, updated: string) {
+export function saveSearch(params: URLSearchParams, name: string, lang: Lang, updated: string) {
   const own = new URLSearchParams(params);
   own.delete('page');
-  restoreSearch({ query: queryString(own), name, seen: updated, before: updated });
+  restoreSearch({ query: queryString(own), name, lang, seen: updated, before: updated });
 }
 
 export const removeSearch = (search: SavedSearch) => store.set(savedSearches().filter((s) => s.query !== search.query));

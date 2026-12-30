@@ -170,7 +170,11 @@ const t = translator(Astro.params.lang);
   const shareUrl = () =>
     location.origin + location.pathname + queryString(new URLSearchParams([...toShare().map((k) => ['room', k]), ['stay', staySel.value]]));
 
-  staySel.addEventListener('change', render);
+  staySel.addEventListener('change', () => {
+    params.set('stay', staySel.value);
+    history.replaceState(null, '', queryString(params)); // for Back, and the other language
+    render();
+  });
   $('copy').addEventListener('click', async () => {
     const button = $('copy');
     try {

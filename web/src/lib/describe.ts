@@ -1,5 +1,6 @@
 // A search in words: the line under the results heading and the names of saved searches.
 import { DEFAULT_AVAIL, OPERATORS, RC_LABELS, STRUCT_LABELS, TYPE_LABELS, type Query } from './filter';
+import type { LocationNames } from './form';
 import { yen } from './format';
 import type { Text, Translator } from './i18n';
 import type { Status } from './types';
@@ -40,6 +41,11 @@ export function describeFilters(q: Query, amenityLabels: Record<string, string>,
     ...(q.age != null ? [q.age === 0 ? t('search.newBuilding') : t('search.builtWithin', { n: q.age })] : []),
     ...q.am.map((k) => amenityLabels[k] ?? k),
   ];
+}
+
+/** What describeSearch() needs to know, as search-names.json has it. */
+export interface SearchNames extends LocationNames {
+  amenities: Record<string, string>;
 }
 
 /** Name for a saved search: "Shibuya, Meguro · up to ¥60,000 · Private room". */

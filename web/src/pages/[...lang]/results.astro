@@ -245,7 +245,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     const params = paramsFromForm();
     const saved = findSearch(params);
     if (saved) removeSearch(saved);
-    else saveSearch(params, describeSearch(describeLocation(params, names, t), parseQuery(params), amenityLabels, t), (await loadIndex(t)).updated);
+    else saveSearch(params, describeSearch(describeLocation(params, names, t), parseQuery(params), amenityLabels, t), t.lang, (await loadIndex(t)).updated);
     refresh();
   });
   /** Show this page's search again, after its saved state changed. */

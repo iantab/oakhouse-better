@@ -86,7 +86,7 @@ const operatorLink = (o: Operator) => `<a class="link" href="${operatorUrl(OPERA
   </head>
   <body class="min-h-screen">
     <header class="site-header border-b bg-background/95 backdrop-blur">
-      <div class="wrap flex min-h-14 items-center gap-4">
+      <div class="wrap flex min-h-14 items-center gap-x-1 sm:gap-x-4">
         <a class="brand flex items-center gap-2 font-semibold text-foreground" href={t.home}>
           <span class="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></svg>
@@ -99,14 +99,14 @@ const operatorLink = (o: Operator) => `<a class="link" href="${operatorUrl(OPERA
           <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}results/`}>{t('nav.allListings')}</a>
           <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}map/`}>{t('nav.map')}</a>
         </nav>
-        <a class="btn ml-auto" data-variant="ghost" data-size="sm" href={`${t.home}shortlist/`}>
+        <a class="btn relative ml-auto" data-variant="ghost" data-size="sm" href={`${t.home}shortlist/`}>
           <Fragment set:html={icon('heart', 16)} />
           <span class="max-sm:sr-only">{t('nav.shortlist')}</span>
-          <span class="badge" data-saved-count hidden></span>
+          <span class="badge max-sm:absolute max-sm:top-0 max-sm:-right-1 max-sm:h-4 max-sm:px-1 max-sm:text-[10px]" data-saved-count hidden></span>
         </a>
         {
           !bilingual && (
-            <a class="btn px-2.5" data-variant="ghost" href={other.path} lang={other.lang} hreflang={other.lang} data-language>
+            <a class="btn max-sm:px-1.5" data-variant="ghost" data-size="sm" href={other.path} lang={other.lang} hreflang={other.lang} data-language>
               {other.name}
             </a>
           )

@@ -101,7 +101,7 @@ describe('place names', () => {
     const [p] = index.properties;
     const listing = { ...p, a: ['tokyo', 'west', 'nakano'], w: 'Nakano', st: [['Nakano', 3, ['l1'], [7, 8]], ['Unknown', 5, [], []]] as typeof p.st };
     const listings = { ...index, properties: [listing, { ...p, a: ['tokyo', 'west'], w: 'West' }] };
-    const stations = [{ id: 8, name: 'Nakano', name_ja: '中野駅' }, { id: 9, name: 'Elsewhere', name_ja: '他所' }] as Station[];
+    const stations = [{ id: 8, name: 'Nakano', name_ja: '中野' }, { id: 9, name: 'Elsewhere', name_ja: '他所' }] as Station[];
     const names = placeNames(listings, areas, stations);
     expect(names).toEqual({ areas: { tokyo: '東京都', 'tokyo/west/nakano': '中野区' }, stations: { 8: '中野' } });
     const [first, second] = toJapanese(listings, names).properties;
