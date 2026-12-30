@@ -163,19 +163,34 @@ export interface BuildingMap {
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
+/** Where the visitor left the map of this search. It's kept in this browser tab, so that Back, reloading and the other
+ *  language find it again. Not in the address: after "find my location", a copied link would give away where they are. */
+const lastView = {
+  get(): { center: [number, number]; zoom: number } | null {
+    try {
+      const { search, center, zoom } = JSON.parse(sessionStorage.getItem('map') ?? '{}');
+      return search === location.search ? { center, zoom } : null;
+    } catch {
+      return null; // storage is blocked
+    }
+  },
+  set(map: MapLibre) {
+    try {
+      sessionStorage.setItem('map', JSON.stringify({ search: location.search, center: map.getCenter().toArray(), zoom: map.getZoom() }));
+    } catch {}
+  },
+};
+
 export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
-  // The map keeps its position in the address (#zoom/lat/lng). Opened with one, it stays there instead of showing
-  // every match.
-  let fitted = /^#[\d.]+(\/-?[\d.]+){2}/.test(location.hash);
+  const last = lastView.get();
+  let fitted = last != null;
   let ready = false;
   let popup: Popup | null = null;
   const map = new MapLibre({
     container,
     style: STYLES[theme()],
-    center: [137.5, 36.2], // all of Japan until the data arrives
-    zoom: 4.3,
-    hash: true,
+    ...(last ?? { center: [137.5, 36.2], zoom: 4.3 }), // all of Japan until the data arrives
     attributionControl: { compact: true },
     fadeDuration: 0,
     locale: {
@@ -198,6 +213,10 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
     for (const f of data.features) b.extend(f.geometry.coordinates as [number, number]);
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
   };
+
+  window.addEventListener('pagehide', () => {
+    if (fitted) lastView.set(map);
+  });
 
   // Re-adds our source/layers after a style change (theme toggle) as well as on first load
   map.on('style.load', () => {
