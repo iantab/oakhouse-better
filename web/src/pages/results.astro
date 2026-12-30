@@ -6,6 +6,7 @@ import StaleNotice from '../components/StaleNotice.astro';
 import ViewSwitch from '../components/ViewSwitch.astro';
 import { COST_NOTE } from '../lib/cost';
 import { getData } from '../lib/data';
+import { icon } from '../lib/icons';
 
 const base = import.meta.env.BASE_URL;
 const { lines, amenities } = getData();
@@ -49,10 +50,13 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <ViewSwitch current="list" />
+          <button class="btn save-search" data-variant="outline" type="button" id="save-search" aria-pressed="false" hidden>
+            <Fragment set:html={icon('bookmark', 16)} /><span>Save search</span>
+          </button>
           <button class="btn filter-toggle" data-variant="outline" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">Filters</button>
           <div class="flex items-center gap-2">
             <label class="label" for="sort">Sort</label>
-            <select class="select" id="sort">
+            <select class="select w-48" id="sort">
               <option value="price">Lowest price</option>
               <option value="total">Lowest total cost</option>
               <option value="newest">Newest</option>
@@ -63,6 +67,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
           </div>
         </div>
       </div>
+      <p class="mb-4 text-sm" id="news" hidden></p>
       <p class="mb-4 text-sm text-muted-foreground" id="cost-note" hidden>{COST_NOTE}</p>
       <div class="flex flex-col gap-4" id="results" data-amenities={JSON.stringify(amenityLabels)}></div>
       <nav class="mt-6 flex justify-center" aria-label="Pages"><div class="button-group" id="pager"></div></nav>
@@ -73,11 +78,13 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 <script>
   import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
   import { costHtml, unitCost } from '../lib/cost';
-  import { categoryLabel, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, search, type Group } from '../lib/filter';
+  import { describeAvailability, describeFilters, describeSearch } from '../lib/describe';
+  import { categoryLabel, DEFAULT_SORT, isNew, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
-  import { esc, floorLabel, plural, roomName, yen } from '../lib/format';
+  import { esc, floorLabel, plural, roomName, showDate } from '../lib/format';
   import { icon } from '../lib/icons';
   import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
+  import { findSearch, followSearches, newRooms, openSearch, removeSearch, saveSearch } from '../lib/searches';
   import { roomKey, saveButton, syncSaved } from '../lib/shortlist';
   import type { IndexProperty, IndexUnit, SearchIndex } from '../lib/types';
 
@@ -89,6 +96,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   const lines = new Map(Object.entries(JSON.parse(form.dataset.lines ?? '{}')) as [string, string][]);
   const amenityLabels: Record<string, string> = JSON.parse(results.dataset.amenities ?? '{}');
   const UNITS_SHOWN = 5;
+  let since: string | null = null; // in a saved search: rooms that became free after this are new to the visitor
   let stay: number | null = null; // length of stay, when picked: adds a column with its total cost
 
   const closeFilters = setupFilterForm(form, new URLSearchParams(location.search));
@@ -96,7 +104,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   function unitRow(p: IndexProperty, u: IndexUnit, index: SearchIndex, extra: boolean) {
     return `<tr class="${u.s === 'f' ? 'is-full' : ''}"${extra ? ' data-extra hidden' : ''}>
       <td class="save">${saveButton(roomKey(p.o, p.id, u.u), u.n)}</td>
-      <td>${statusHtml(u, index.updated)}</td>
+      <td>${statusHtml(u, since ? u.fs != null && u.fs > since : isNew(u.fs, index.updated))}</td>
       <td>${extLink(u.l, esc(roomName(u.n)), 'unit-link')}${genderHtml(u, index)}</td>
       <td class="num">${monthlyHtml(u)}</td>
       ${stay ? `<td class="num">${costHtml(unitCost(p, u, stay))}</td>` : ''}
@@ -132,17 +140,11 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
   const moreLabel = (n: number) => `+ ${plural(n, 'more matching room')}`;
 
-  // "Available & soon", "Available, soon & full", "Full only"…
-  function availLabel(avail: string[]) {
-    const names = (['a', 's', 'f'] as const).filter((s) => avail.includes(s)).map((s) => ({ a: 'available', s: 'soon', f: 'full' })[s]);
-    const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : `${names[0]} only`;
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  }
-
   function render(params: URLSearchParams, index: SearchIndex) {
     const q = parseQuery(params);
     const { groups, unitCount } = search(index, q);
     stay = q.stay;
+    showSaved(groups, index);
     document.getElementById('cost-note')!.hidden = !stay;
     const pages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
     const page = Math.min(q.page, pages);
@@ -150,11 +152,8 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
     document.getElementById('headline')!.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'property', 'properties')}`;
     document.getElementById('subline')!.textContent = [
-      availLabel(q.avail),
-      ...(q.by ? [`free by ${q.by}`] : []),
-      ...(q.rmax ? [`up to ${yen(q.rmax)}`] : []),
-      ...(q.walk ? [`≤ ${q.walk} min walk`] : []),
-      ...q.am.map((k) => amenityLabels[k] ?? k),
+      describeAvailability(q.avail),
+      ...describeFilters(q, amenityLabels),
     ].join(' · ');
 
     results.innerHTML = slice.length
@@ -171,6 +170,27 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
             .join('')
         : '';
     showFacets(form, index, q);
+  }
+
+  const saveSearchButton = document.getElementById('save-search') as HTMLButtonElement;
+
+  /** Whether this search is saved, and what is new in it since the visitor last opened it. */
+  function showSaved(groups: Group[], index: SearchIndex) {
+    const saved = openSearch(paramsFromForm(), index.updated);
+    since = saved && saved.before < saved.seen ? saved.before : null;
+    saveSearchButton.hidden = false;
+    saveSearchButton.setAttribute('aria-pressed', String(Boolean(saved)));
+    saveSearchButton.querySelector('span')!.textContent = saved ? 'Saved' : 'Save search';
+    saveSearchButton.title = saved ? 'Remove from your saved searches' : 'See what is new the next time you visit';
+    const news = document.getElementById('news')!;
+    news.hidden = !saved;
+    if (!saved) return;
+    if (!since) {
+      news.textContent = 'Saved in this browser. Next time, this page and the home page show which rooms are new.';
+      return;
+    }
+    const fresh = newRooms(groups, since);
+    news.textContent = `${fresh ? plural(fresh, 'new room') : 'No new rooms'} since you last looked (listings of ${showDate(since)}).`;
   }
 
   /** Point the location and breadcrumb links at these params. */
@@ -210,6 +230,17 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     if (page > 1) params.set('page', String(page));
     return params;
   }
+
+  saveSearchButton.addEventListener('click', async () => {
+    const params = paramsFromForm();
+    const saved = findSearch(params);
+    if (saved) removeSearch(saved);
+    else saveSearch(params, describeSearch(describeLocation(params, lines), parseQuery(params), amenityLabels), (await loadIndex(base)).updated);
+    refresh();
+  });
+  /** Show this page's search again, after its saved state changed. */
+  const refresh = () => go(new URLSearchParams(location.search), 'none');
+  followSearches(refresh);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

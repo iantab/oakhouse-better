@@ -2,33 +2,22 @@
 // the count in the header; /shortlist/ compares the rooms.
 import { esc, roomName } from './format';
 import { icon } from './icons';
+import { storedList } from './stored';
 import type { Operator } from './types';
 
-const STORAGE_KEY = 'shortlist';
 export const SAVED_CHANGED = 'savedrooms';
 
 /** A room's key, the same as in scraper/history.py. Xross room ids are unique on their own, and an apartment
  *  building's id changes when its first unit is delisted; Oakhouse room ids are only unique within a building. */
 export const roomKey = (operator: Operator, building: number, room: string) => (operator === 'x' ? `x/${room}` : `${building}/${room}`);
 
-/** Kept as well, so saving still works on this page when the browser blocks storage. */
-let memory: string[] = [];
+const store = storedList('shortlist', (k): k is string => typeof k === 'string');
 
 /** Keys of the saved rooms, in the order they were saved. */
-export function savedRooms(): string[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter((k) => typeof k === 'string') : [];
-  } catch {
-    return memory;
-  }
-}
+export const savedRooms = store.get;
 
 export function setSavedRooms(keys: string[]) {
-  memory = [...new Set(keys)];
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(memory));
-  } catch {}
+  store.set([...new Set(keys)]);
   syncSaved();
 }
 
@@ -64,7 +53,7 @@ export function setupShortlist() {
     if (button) toggleRoom(button.dataset.save!);
   });
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY || e.key === null) syncSaved();
+    if (e.key === store.key || e.key === null) syncSaved();
   });
   // Coming back with the Back button can restore the page as it was before other pages changed the list
   window.addEventListener('pageshow', syncSaved);

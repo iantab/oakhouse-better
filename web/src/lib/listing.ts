@@ -1,5 +1,5 @@
 // HTML for a building or room from the search index, shared by the scripts of the results and shortlist pages.
-import { isNew, price } from './filter';
+import { price } from './filter';
 import { dropLabel, esc, yen } from './format';
 import { icon } from './icons';
 import type { IndexProperty, IndexUnit, SearchIndex } from './types';
@@ -15,10 +15,10 @@ export const buildingUrl = (base: string, p: IndexProperty, stay: number | null 
 export const extLink = (href: string, html: string, cls = '') =>
   `<a ${cls ? `class="${cls}" ` : ''}href="${esc(href)}" target="_blank" rel="noopener">${html}${EXT_ICON}</a>`;
 
-export function statusHtml(u: IndexUnit, updated: string) {
+export function statusHtml(u: IndexUnit, fresh: boolean) {
   const [cls, label] = STATUS[u.s];
   const when = u.s === 's' && u.d ? `<div class="text-xs whitespace-nowrap text-muted-foreground">from ${esc(u.d)}</div>` : '';
-  return `<span class="badge status-${cls}">${label}</span>${isNew(u.fs, updated) ? ' <span class="badge is-new">New</span>' : ''}${when}`;
+  return `<span class="badge status-${cls}">${label}</span>${fresh ? ' <span class="badge is-new">New</span>' : ''}${when}`;
 }
 
 export function genderHtml(u: IndexUnit, index: SearchIndex) {
