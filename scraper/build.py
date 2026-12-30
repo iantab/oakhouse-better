@@ -182,9 +182,11 @@ def move_out_fee(p: dict[str, Any]) -> int | None:
     text = p["building"].get("Cancellation fee (moving out fee)", "")
     m = _AMOUNT_RE.search(text)
     if not m:
-        return 0 if re.search(r"\b(free|no charge|no fee|none)\b", text, re.I) else None
+        # Only when that is all it says: "Free under 1 year, otherwise 1 month of rent" is a fee we can't read
+        return 0 if re.fullmatch(r"\W*(?:(?:free|of charge|no charge|no fee|none)\b\W*)+", text, re.I) else None
     fee = _amount(text)
-    note = re.split(r"\d", text[m.end():])[0]  # what follows this amount, not a second one ("¥55,000 (50,000 yen + tax)")
+    other = _AMOUNT_RE.search(text, m.end())  # a tax note after a second amount is about that one: "¥55,000 (50,000 yen + tax)"
+    note = text[: m.start()] + text[m.end() : other.start() if other else None]
     return round(fee * 1.1) if _PLUS_TAX_RE.search(note) else fee
 
 
