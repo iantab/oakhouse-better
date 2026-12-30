@@ -382,7 +382,7 @@ def _room_status(info: str) -> tuple[str, str | None]:
     return "available", None
 
 
-def _parse_rooms(html: str, kind: str, women_only: bool, registration_fee: int | None,
+def _parse_rooms(html: str, xid: int, kind: str, women_only: bool, registration_fee: int | None,
                  building_size: float | None) -> list[dict[str, Any]]:
     tree = LexborHTMLParser(html)
     type_names = [_text(li.css_first("span")) for li in tree.css(".tab-btn-list li")]  # not the "2 available" beside it
@@ -410,7 +410,7 @@ def _parse_rooms(html: str, kind: str, women_only: bool, registration_fee: int |
             # Apartment units are numbered by floor ("302" → 3F); share-house rooms aren't ("03")
             floor = f"{number[:-2]}F" if kind == "apartment" and re.fullmatch(r"\d{3,4}", number) else None
             rooms.append({
-                "id": (card.attributes.get("id") or "").removeprefix("room-") or f"{i}-{number}",  # Xross's own room id
+                "id": (card.attributes.get("id") or "").removeprefix("room-") or f"{xid}-{i}-{number}",  # Xross's own room id
                 "number": number,
                 "status": status,
                 "available_from": available_from,
@@ -505,7 +505,7 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
         "building": building,
         "shared_facilities": shared,
         "room_types": [],
-        "rooms": _parse_rooms(rooms_html, kind, women_only, _yen(registration_fee.split("→")[-1]),
+        "rooms": _parse_rooms(rooms_html, xid, kind, women_only, _yen(registration_fee.split("→")[-1]),
                               float(size.group(1)) if size else None),
     }
 
@@ -522,7 +522,8 @@ def _building_name(name: str, numbers: list[str]) -> str:
 
 def group_apartments(props: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Xross lists each furnished-apartment unit as its own property; merge units of one building
-    (same street address and building name) into a single property whose rooms are the units.
+    (same street address and building name) into a single property whose rooms are the units. It gets the id
+    of its first unit, unless it had another one before (see history.py).
     Unit pages fill in building details unevenly (one says "Structure: wooden", another omits the
     row), so the building takes each detail from the first unit that states it."""
     out, buildings = [], {}
@@ -532,7 +533,7 @@ def group_apartments(props: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         name = _building_name(p["name"], [r["number"] for r in p["rooms"]])
         for r in p["rooms"]:
-            r["url"] = p["url"]
+            r["url"], r["listing"] = p["url"], p["id"]
         key = (p["address_ja"] or p["address"], name)
         if key not in buildings:
             buildings[key] = {**p, "name": name, "building": dict(p["building"])}

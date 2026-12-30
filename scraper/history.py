@@ -1,4 +1,4 @@
-"""Remember when each room became free and what it used to cost, across daily scrapes.
+"""Remember across daily scrapes when each room became free, what it used to cost and which building page it is on.
 
 Every scrape replaces the last one, so this is the only record of change. It is published with the site as
 data/history.json, and the next scrape reads it back from there: unlike a workflow cache, it can't expire while
@@ -10,6 +10,7 @@ the site is live.
         "price": monthly total
         "changes": [[when, price before], …], oldest first; left out until there is one
         "gone": the last scrape that listed it; left out while it is listed
+        "building": id of its building's page (Xross apartments only)
     }}}
 
 Times are the ISO "updated" stamps of the scrapes, so they compare as text.
@@ -42,19 +43,36 @@ def download() -> None:
 
 
 def _room_key(prop: dict[str, Any], room: dict[str, Any]) -> str:
-    # Xross room ids are unique on their own, and an apartment building's id changes when its first unit is delisted
+    # Xross room ids are unique on their own, so apartments still match when a building is renamed or regrouped
     return f"x/{room['id']}" if prop["operator"] == "xross" else f"{prop['id']}/{room['id']}"
+
+
+def _keep_building_ids(props: list[dict[str, Any]], rooms: dict[str, Any]) -> None:
+    """Xross lists apartments one by one, so a building goes by the id of its first unit. Give it the id it had in the
+    last scrape instead, so its page stays where it is when that unit is delisted."""
+    apartments = [p for p in props if p["operator"] == "xross" and p["kind"] == "apartment"]
+    # A unit that is still listed keeps its id for the building it is in
+    owner = {i: p["id"] for p in apartments for i in (p["id"], *(r["listing"] for r in p["rooms"]))}
+    kept = set()
+    for p in apartments:
+        for r in p["rooms"]:
+            old = rooms.get(_room_key(p, r), {}).get("building")
+            if old and old not in kept and owner.get(old, p["id"]) == p["id"]:
+                kept.add(old)
+                p["id"] = old
+                break
 
 
 def update(props: list[dict[str, Any]], operators: list[str], now: str) -> dict[str, Any]:
     """Add this scrape to the history and return it. Sets each room's `free_since` (None when it is full or was free
-    before recording started) and `price_before` (None unless the price dropped recently)."""
+    before recording started) and `price_before` (None unless the price dropped recently), and keeps building ids."""
     history = read_json(FILE) or {"started": now, "updated": now, "rooms": {}}
     starting = history["started"] == now
     before, rooms = history["rooms"], {}
     at = datetime.fromisoformat(now)
     since = lambda time: at - datetime.fromisoformat(time)  # noqa: E731
 
+    _keep_building_ids(props, before)
     for p in props:
         for r in p["rooms"]:
             key = _room_key(p, r)
@@ -69,6 +87,8 @@ def update(props: list[dict[str, Any]], operators: list[str], now: str) -> dict[
                 if entry.get("price", price) != price:
                     entry.setdefault("changes", []).append([now, entry["price"]])
                 entry["price"] = price
+            if "listing" in r:
+                entry["building"] = p["id"]
             recent = [was for when, was in entry.get("changes", []) if since(when) <= PRICE_DROP_FOR]
             r["free_since"] = entry.get("free") or None
             r["price_before"] = recent[0] if recent and price is not None and recent[0] > price else None
