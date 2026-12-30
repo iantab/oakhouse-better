@@ -22,7 +22,10 @@ import queue
 import re
 import threading
 import time
+import unicodedata
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -46,11 +49,19 @@ _LAYOUT_MARK = 'id="overview"'  # the "Property overview" section parse_xross re
 _DATE_RE = re.compile(r"(\d{4})[/-](\d{2})[/-](\d{2})")
 _NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _AGE_RE = re.compile(r"(\d+)\s*to\s*(\d+)\s*years")
-_AP_RE = re.compile(r"^AP\d+\s+")
+_AP_RE = re.compile(r"^AP\d+[\s,]+")
+_ZERO_WIDTH_RE = re.compile("[\u200b-\u200d\ufeff]")
+_WOMEN_ONLY_RE = re.compile(r"\s*Women-Only Properties$", re.I)
 
 
 def _text(node: LexborNode | None) -> str:
     return " ".join(node.text(separator=" ").split()) if node else ""
+
+
+def _name(text: str) -> str:
+    """A listing's name with plain spaces and brackets, without the "Women-Only Properties" some have at the end
+    (its rooms say so)."""
+    return _WOMEN_ONLY_RE.sub("", " ".join(_ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", text)).split()))
 
 
 def _yen(text: str) -> int | None:
@@ -486,7 +497,7 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
         "kind": kind,
         "name_missing": False,
         "category": "FURNISHED APARTMENT" if kind == "apartment" else "SHAREHOUSE",
-        "name": _text(tree.css_first("h1.c-ttl03")),
+        "name": _name(_text(tree.css_first("h1.c-ttl03"))),
         "url": f"{XROSS_URL}/en/{path}/",
         "updated": "",
         "address": address,
@@ -513,37 +524,75 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
 # ---------------------------------------------------------------------------------------- grouping
 
 def _building_name(name: str, numbers: list[str]) -> str:
-    """"AP22 Sunrise Nakadai 101 (Kami-Itabashi)" → "Sunrise Nakadai (Kami-Itabashi)"."""
-    name = _AP_RE.sub("", name)
+    """"AP22 Sunrise Nakadai No. 2, Room 101 (Kami-Itabashi)" → "Sunrise Nakadai No. 2": without the listing's
+    number, the nearest station and the room."""
+    building = re.sub(r"\s*\(.*?\)", "", _AP_RE.sub("", name))
     for n in numbers:
-        name = re.sub(rf"\s+{re.escape(n)}(?=\s|$)", "", name)
-    return " ".join(name.split())
+        n = n.removesuffix("号室")  # "room"
+        number = re.escape(n) + (f"|{n[:2]}: ?{n[2:]}" if re.fullmatch(r"\d{4}", n) else "")  # 1105 can be "11: 05"
+        building = re.sub(rf"\s+(?:{number})(?=[\s,]|$)", "", building)
+    return re.sub(r"[\s,]*(?:\bRoom)?[\s,]*$", "", " ".join(building.split())) or name
+
+
+def _plain(name: str) -> str:
+    """Letters and digits only, to compare names: "Maison de Célibataire" → "maisondecelibataire"."""
+    return "".join(c for c in unicodedata.normalize("NFKD", name).casefold() if c.isalnum())
+
+
+def _parts(name: str) -> list[str]:
+    """What tells buildings of one name apart: "Sky House 2nd, Building B" → ["2", "B"]."""
+    return [re.sub(r"(?<=\d)(?:st|nd|rd|th)$", "", w)
+            for w in re.findall(r"\b(?:\w*\d\w*|[IVX]+|[A-Z]|North|South|East|West|New|Main|Annex|First|Second|Third)\b", name)]
+
+
+def _block(address: str) -> str:
+    """Japanese address up to the block. Some listings add the building's number or use another kind of hyphen:
+    "西瑞江3‐3-124" → "西瑞江3-3". An English address ("3-3 Nishimizue, …") is returned whole."""
+    address = re.sub(r"(?<=\d)[‐‑‒–—−ー](?=\d)", "-", re.sub(r"\s", "", unicodedata.normalize("NFKC", address)))
+    return re.match(r"\D+\d+-\d+|.*", address)[0]
+
+
+def _same_building(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two apartments in one block, with their buildings' names, are in the same building. Xross translates
+    a building's name anew for each listing ("Maison de Hervet", "Maison de Herbet"), so names that are only alike
+    count when the location and the age are the same."""
+    x, y = _plain(a["name"]), _plain(b["name"])
+    if x == y:
+        return True
+    return (_parts(a["name"]) == _parts(b["name"]) and (a["lat"], a["lng"]) == (b["lat"], b["lng"])
+            and a["building"].get("Building age") == b["building"].get("Building age")
+            and SequenceMatcher(None, x, y).ratio() >= 0.8)
 
 
 def group_apartments(props: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Xross lists each furnished-apartment unit as its own property; merge units of one building
-    (same street address and building name) into a single property whose rooms are the units. It gets the id
-    of its first unit, unless it had another one before (see history.py).
+    """Xross lists each furnished-apartment unit as its own property; merge units of one building into a single
+    property whose rooms are the units. It gets the id of its first unit, unless it had another one before (see
+    history.py), and the name most units have.
     Unit pages fill in building details unevenly (one says "Structure: wooden", another omits the
     row), so the building takes each detail from the first unit that states it."""
-    out, buildings = [], {}
+    out, blocks = [], defaultdict(list)
     for p in sorted(props, key=lambda p: p["id"]):
         if p["kind"] != "apartment":
             out.append(p)
             continue
-        name = _building_name(p["name"], [r["number"] for r in p["rooms"]])
+        p = {**p, "name": _building_name(p["name"], [r["number"] for r in p["rooms"]]), "building": dict(p["building"])}
         for r in p["rooms"]:
             r["url"], r["listing"] = p["url"], p["id"]
-        key = (p["address_ja"] or p["address"], name)
-        if key not in buildings:
-            buildings[key] = {**p, "name": name, "building": dict(p["building"])}
-            out.append(buildings[key])
-            continue
-        b = buildings[key]
-        b["rooms"] = b["rooms"] + p["rooms"]
-        b["discounts"] = sorted(set(b["discounts"]) | set(p["discounts"]))
-        for k, v in p["building"].items():
-            b["building"].setdefault(k, v)
+        block = blocks[_block(p["address_ja"] or p["address"])]
+        units = next((units for units in block if any(_same_building(p, u) for u in units)), None)
+        if units:
+            units.append(p)
+        else:
+            block.append([p])
+            out.append(p)
+    for units in (units for block in blocks.values() for units in block):
+        b, *others = units
+        b["name"] = Counter(u["name"] for u in units).most_common(1)[0][0]
+        for u in others:
+            b["rooms"] = b["rooms"] + u["rooms"]
+            b["discounts"] = sorted(set(b["discounts"]) | set(u["discounts"]))
+            for k, v in u["building"].items():
+                b["building"].setdefault(k, v)
     return out
 
 

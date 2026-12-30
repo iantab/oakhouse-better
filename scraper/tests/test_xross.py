@@ -104,19 +104,69 @@ def test_cached_page_with_an_old_layout_is_refetched(tmp_path, monkeypatch):
     assert fetched == [f"https://x-house.co.jp/en/{PATH}/"]
 
 
-def test_apartment_units_are_grouped_by_building():
-    def unit(xid, name, number):
-        detail = DETAIL.replace("Share house  (Some are for women only)", "Furnished apartment").replace(
-            '04 Xross Example<span class="nb"> 1</span>', name)
-        rooms = ROOMS.split('<div class="tab-cont">')
-        rooms = rooms[0] + '<div class="tab-cont">' + rooms[1].replace(">11<", f">{number}<").replace("room-90", f"room-{xid}")
-        return xross.parse_xross(detail, rooms, xid, PATH)
+def unit(xid, name, number, address="東京都台東区例1-20", age="49 year", lat="35.708527"):
+    detail = (DETAIL.replace("Share house  (Some are for women only)", "Furnished apartment")
+              .replace('04 Xross Example<span class="nb"> 1</span>', name).replace("東京都台東区例1-20", address)
+              .replace("49 year", age).replace("35.708527", lat))
+    rooms = ROOMS.split('<div class="tab-cont">')
+    rooms = rooms[0] + '<div class="tab-cont">' + rooms[1].replace(">11<", f">{number}<").replace("room-90", f"room-{xid}")
+    return xross.parse_xross(detail, rooms, xid, PATH)
 
+
+def test_apartment_units_are_grouped_by_building():
     grouped = xross.group_apartments([unit(1, "AP22 Sunrise 101 (Ueno)", "101"), unit(2, "AP23 Sunrise 302 (Ueno)", "302"),
                                       unit(3, "AP24 Sunset 201 (Ueno)", "201")])
-    assert [(p["name"], [r["id"] for r in p["rooms"]]) for p in grouped] == [("Sunrise (Ueno)", ["1", "2"]), ("Sunset (Ueno)", ["3"])]
+    assert [(p["name"], [r["id"] for r in p["rooms"]]) for p in grouped] == [("Sunrise", ["1", "2"]), ("Sunset", ["3"])]
     assert [am.floor_number(r) for r in grouped[0]["rooms"]] == [1, 3]
     assert (grouped[0]["id"], [r["listing"] for r in grouped[0]["rooms"]]) == (100001, [100001, 100002])
+
+
+@pytest.mark.parametrize("name, number, building", [
+    ("AP870, Yun Heights, Room 2", "2号室", "Yun Heights"),
+    ("Sky Court Shinagawa 3rd, Room 305", "305", "Sky Court Shinagawa 3rd"),
+    ("Junepalace Chiba No. 05 Room 201", "201", "Junepalace Chiba No. 05"),
+    ("Lions Mansion Okachimachi 3rd, 402", "402", "Lions Mansion Okachimachi 3rd"),
+    ("Forum Inn Tokyo 11: 05", "1105", "Forum Inn Tokyo"),
+    ("Pair Palace Miyanosaka 204（Miyanosaka/Kyodo）", "204", "Pair Palace Miyanosaka"),
+    ("\u200b\u200bTiara Ikejiri 201", "201", "Tiara Ikejiri"),
+    ("La Résidence de Luxe 101 Women-Only Properties", "101", "La Résidence de Luxe"),
+    ("Top Room Shinagawa 101", "101", "Top Room Shinagawa"),
+    ("101", "101", "101"),
+])
+def test_building_name(name, number, building):
+    assert xross.group_apartments([unit(1, name, number)])[0]["name"] == building
+
+
+@pytest.mark.parametrize("other", [
+    {"name": "Maison de Hervet 202", "address": "東京都台東区例1‐20-5"},  # the building's number, and another hyphen
+    {"name": "Maison de Hervet 202", "address": "東京都台東区 例1-20", "lat": "35.7"},
+    {"name": "Maison de Hervét 202 (Ueno)"},
+    {"name": "Maison de Herbet 202"},  # another translation
+])
+def test_one_building_with_two_spellings(other):
+    [building] = xross.group_apartments([unit(1, "Maison de Hervet 101", "101"), unit(2, number="202", **other)])
+    assert len(building["rooms"]) == 2
+
+
+@pytest.mark.parametrize("name, other", [
+    ("Maison de Hervet", {"name": "Maison de Herbet", "age": "40 year"}),
+    ("Maison de Hervet", {"name": "Maison de Herbet", "lat": "35.7"}),
+    ("Maison de Hervet", {"name": "Maison de Hervet", "address": "東京都台東区例1-21"}),
+    ("Excel Kono", {"name": "Prestige Villa"}),
+    ("メゾン", {"name": "コーポ"}),
+    ("Sky House Building A", {"name": "Sky House Building B"}),
+    ("Garden Heim", {"name": "Garden Heim II"}),
+    ("Estate City 5A", {"name": "Estate City 5B"}),
+    ("Junepalace No. 22", {"name": "Junepalace No. 23"}),
+    ("Librea Yoshizuka South Building", {"name": "Librea Yoshizuka North Building"}),
+])
+def test_buildings_that_only_look_alike(name, other):
+    assert len(xross.group_apartments([unit(1, name, "101"), unit(2, number="202", **other)])) == 2
+
+
+def test_building_goes_by_the_name_most_units_have():
+    units = [unit(1, "Sixteen Coat 101", "101"), unit(2, "Sixteen Court 102", "102"), unit(3, "Sixteen Court 103", "103")]
+    assert [p["name"] for p in xross.group_apartments(units)] == ["Sixteen Court"]
 
 
 def test_room_without_an_id_gets_one_that_no_other_listing_has():
