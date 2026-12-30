@@ -17,6 +17,7 @@ const patterns: [RegExp, string | ((...parts: string[]) => string)][] = [
   [/^([\d,]+) ?yen$/, '$1円'],
   [/^([\d,]+) yen → ([\d,]+) yen$/, '$1円 → $2円'],
   [/^([\d,]+) yen\(Excluding tax\)$/, '$1円（税別）'],
+  [/^¥([\d,]+) \(tax incl\.\)$/, '$1円（税込）'],
   [/^([\d.]+)month$/, '$1か月'],
   [/^([\d.]+)month \((?:Rent Only|Rent-free period \(rent only\))\)$/, '$1か月（賃料のみ）'],
   // The rest of these is cut off in the listing
@@ -27,6 +28,14 @@ const patterns: [RegExp, string | ((...parts: string[]) => string)][] = [
   [/^(¥[\d,]+) ※）Estimate based on a contract date of the first day of the month\.$/, '$1（契約日が月初1日の場合の概算）'],
   [/^Initial cost ([\d,]+) yen(?: off)? campaign$/, (text, amount) => `初期費用${amount}円${text.includes(' off ') ? 'オフ' : ''}キャンペーン`],
   [/^¥([\d,]+) off initial fee$/, '初期費用$1円オフ'],
+  [/^¥([\d,]+) Off (?:Initial )?Contract Fee(?: Campaign)?$/i, '契約料$1円オフ'],
+  [
+    /^Monthly Rent ¥([\d,]+) Off Until the End of (\w+)$/i,
+    (text, amount, name) => {
+      const month = new Date(`${name} 1, 2000`).getMonth() + 1; // NaN when it isn't a month
+      return month ? `${month}月末まで月額賃料${amount}円オフ` : text;
+    },
+  ],
   [/^Subscription required Initial Security Deposit: (\d+)% of the total rent; Upon re…$/, '加入要（初回保証料：月額賃料等の$1%。更新時にも費用がかかります）'],
   [/^Subscription required (.+)$/, '加入要 $1'],
   [/^Available ([A-Z].+)$/, '利用可 $1'],
