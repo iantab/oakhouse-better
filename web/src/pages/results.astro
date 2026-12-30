@@ -95,7 +95,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 
   function unitRow(p: IndexProperty, u: IndexUnit, index: SearchIndex, extra: boolean) {
     return `<tr class="${u.s === 'f' ? 'is-full' : ''}"${extra ? ' data-extra hidden' : ''}>
-      <td class="save">${saveButton(roomKey(p.id, u.u), u.n)}</td>
+      <td class="save">${saveButton(roomKey(p.o, p.id, u.u), u.n)}</td>
       <td>${statusHtml(u, index.updated)}</td>
       <td>${extLink(u.l, esc(roomName(u.n)), 'unit-link')}${genderHtml(u, index)}</td>
       <td class="num">${monthlyHtml(u)}</td>

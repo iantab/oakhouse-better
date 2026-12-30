@@ -2,12 +2,14 @@
 // the count in the header; /shortlist/ compares the rooms.
 import { esc, roomName } from './format';
 import { icon } from './icons';
+import type { Operator } from './types';
 
 const STORAGE_KEY = 'shortlist';
 export const SAVED_CHANGED = 'savedrooms';
 
-/** A room's key: building id and room id, which stay the same from one scrape to the next. */
-export const roomKey = (building: number, room: string) => `${building}:${room}`;
+/** A room's key, the same as in scraper/history.py. Xross room ids are unique on their own, and an apartment
+ *  building's id changes when its first unit is delisted; Oakhouse room ids are only unique within a building. */
+export const roomKey = (operator: Operator, building: number, room: string) => (operator === 'x' ? `x/${room}` : `${building}/${room}`);
 
 /** Kept as well, so saving still works on this page when the browser blocks storage. */
 let memory: string[] = [];

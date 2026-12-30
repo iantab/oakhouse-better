@@ -174,7 +174,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                 rooms.map((r) => (
                   <tbody data-status={r.status} class={r.status === 'full' ? 'is-full' : undefined}>
                     <tr>
-                      <td class="save"><Fragment set:html={saveButton(roomKey(b.id, r.id), r.number)} /></td>
+                      <td class="save"><Fragment set:html={saveButton(roomKey(b.o, b.id, r.id), r.number)} /></td>
                       <td>
                         <span class={`badge status-${r.status}`}>{STATUS[r.status]}</span>
                         {isNew(r.since, meta.updated) && <>{' '}<span class="badge is-new">New</span></>}

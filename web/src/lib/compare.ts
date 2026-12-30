@@ -14,13 +14,17 @@ export function findRooms(index: SearchIndex, keys: string[]): { rooms: Compared
   const buildings = new Map(index.properties.map((p) => [p.id, p]));
   const found = new Map<string, ComparedRoom>();
   for (const u of index.units) {
-    const key = roomKey(u.p, u.u);
     const p = buildings.get(u.p);
-    if (p && wanted.has(key)) found.set(key, { key, p, u });
+    if (!p) continue;
+    const key = roomKey(p.o, p.id, u.u);
+    if (wanted.has(key)) found.set(key, { key, p, u });
   }
   const unique = [...wanted];
   return { rooms: unique.flatMap((k) => found.get(k) ?? []), gone: unique.filter((k) => !found.has(k)) };
 }
+
+/** A building's stations, nearest first (the operators' own lists aren't always in that order). */
+export const byWalk = (p: IndexProperty) => [...p.st].sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity) || 0);
 
 /** Positions of the best values: the lowest or highest. None when they are all the same, or only one is known. */
 export function bestOf(values: (number | null | undefined)[], better: 'low' | 'high'): Set<number> {

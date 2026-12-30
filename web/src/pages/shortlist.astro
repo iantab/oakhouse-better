@@ -55,7 +55,7 @@ const base = import.meta.env.BASE_URL;
 </Base>
 
 <script>
-  import { bestOf, findRooms, type ComparedRoom } from '../lib/compare';
+  import { bestOf, byWalk, findRooms, type ComparedRoom } from '../lib/compare';
   import { costHtml, STAYS, unitCost } from '../lib/cost';
   import { categoryLabel, loadIndex, OPERATORS, price } from '../lib/filter';
   import { queryString } from '../lib/form';
@@ -79,10 +79,12 @@ const base = import.meta.env.BASE_URL;
   /** Keys on screen. Rooms taken off the list stay in view (dimmed) until the page is left. */
   let keys = shared.length ? shared : savedRooms();
   let cleared: string[] = [];
+  /** The ones that are still listed. */
+  let listed: string[] = [];
 
   function table(rooms: ComparedRoom[], index: SearchIndex, months: number) {
     const costs = rooms.map(({ p, u }) => unitCost(p, u, months));
-    const walks = rooms.map(({ p }) => p.st[0]?.[1] ?? null);
+    const walks = rooms.map(({ p }) => byWalk(p)[0]?.[1]);
     const row = (label: string, cell: (r: ComparedRoom, i: number) => string, best = new Set<number>()) =>
       `<tr><th scope="row">${label}</th>${rooms
         .map((r, i) => `<td data-room="${esc(r.key)}"${best.has(i) ? ' class="best"' : ''}>${cell(r, i) || '—'}</td>`)
@@ -104,7 +106,7 @@ const base = import.meta.env.BASE_URL;
         ${row('Contract fee', ({ u }) => (u.fe != null ? yen(u.fe) : u.ic != null ? `${yen(u.ic)}<div class="text-xs text-muted-foreground">all upfront costs, first month included</div>` : 'Not stated'))}
         ${row('Moving-out fee', ({ p }) => (p.mo ? yen(p.mo) : ''))}
         ${row('Size', ({ u }) => (u.sz != null ? `${u.sz}㎡` : ''), bestOf(rooms.map(({ u }) => u.sz), 'high'))}
-        ${row('Walk to station', ({ p }) => p.st.slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${walk} min` : ''}</div>`).join(''), bestOf(walks, 'low'))}
+        ${row('Walk to station', ({ p }) => byWalk(p).slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${walk} min` : ''}</div>`).join(''), bestOf(walks, 'low'))}
         ${row('Area', ({ p }) => esc(p.w ?? ''))}
         ${row('Room type', ({ u }) => esc(u.rt ?? ''))}
         ${row('Floor', ({ u }) => (u.f != null ? `${u.f}F` : ''))}
@@ -113,13 +115,17 @@ const base = import.meta.env.BASE_URL;
     </table></div></div>`;
   }
 
+  /** The rooms a copied link carries: what's listed here, less what was taken off the visitor's own list. */
+  const toShare = () => (shared.length ? listed : listed.filter((k) => savedRooms().includes(k)));
+
   /** Dim the rooms no longer on the visitor's own list. */
   function markRemoved() {
     const saved = new Set(savedRooms());
     for (const cell of compare.querySelectorAll<HTMLElement>('[data-room]')) {
       cell.classList.toggle('is-removed', !shared.length && !saved.has(cell.dataset.room!));
     }
-    $('save-all').hidden = !shared.length || keys.every((k) => saved.has(k));
+    $('save-all').hidden = !shared.length || listed.every((k) => saved.has(k));
+    $<HTMLButtonElement>('copy').disabled = !toShare().length;
   }
 
   async function render() {
@@ -131,6 +137,7 @@ const base = import.meta.env.BASE_URL;
       return;
     }
     const { rooms, gone } = findRooms(index, keys);
+    listed = rooms.map((r) => r.key);
     $('headline').textContent = shared.length ? 'Shared shortlist' : 'Shortlist';
     $('subline').textContent = [
       rooms.length ? plural(rooms.length, 'room') : '',
@@ -158,12 +165,8 @@ const base = import.meta.env.BASE_URL;
   }
 
   /** The address that opens these rooms anywhere. */
-  function shareUrl() {
-    const saved = new Set(savedRooms());
-    const listed = new Set([...compare.querySelectorAll<HTMLElement>('thead [data-room]')].map((th) => th.dataset.room!));
-    const rooms = keys.filter((k) => listed.has(k) && (shared.length || saved.has(k)));
-    return location.origin + location.pathname + queryString(new URLSearchParams([...rooms.map((k) => ['room', k]), ['stay', staySel.value]]));
-  }
+  const shareUrl = () =>
+    location.origin + location.pathname + queryString(new URLSearchParams([...toShare().map((k) => ['room', k]), ['stay', staySel.value]]));
 
   staySel.addEventListener('change', render);
   $('copy').addEventListener('click', async () => {
@@ -193,7 +196,7 @@ const base = import.meta.env.BASE_URL;
     render();
   });
   $('save-all').addEventListener('click', () => {
-    setSavedRooms([...savedRooms(), ...keys]);
+    setSavedRooms([...savedRooms(), ...listed]);
   });
   // A heart was tapped here, or the list changed in another tab
   document.addEventListener(SAVED_CHANGED, () => {
