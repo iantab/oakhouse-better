@@ -51,6 +51,11 @@ export interface IndexUnit {
   am: number[];
   /** Where the unit opens: its own page or anchor on the operator's site, else the building page. */
   l: string;
+  /** When it became free (available or soon): the `updated` time of the scrape that first saw it so. Left out for
+   *  full rooms and rooms that already were free when recording started. */
+  fs?: string;
+  /** Monthly total before a recent price drop. */
+  pd?: number;
 }
 
 export interface SearchIndex {
@@ -114,6 +119,9 @@ export interface BuildingRoom {
   rent?: number;
   maint?: number;
   total?: number;
+  /** When it became free and the monthly total before a recent price drop, as in IndexUnit's `fs` and `pd`. */
+  since?: string;
+  was?: number;
   /** One-time contract / registration fee. */
   fee?: number;
   size?: number;

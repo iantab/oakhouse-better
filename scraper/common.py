@@ -18,6 +18,7 @@ STATE_DIR = CACHE_DIR / "state"  # what one run leaves for the next; CI keeps th
 WEB_DATA = ROOT / "web" / "src" / "data"
 WEB_PUBLIC_DATA = ROOT / "web" / "public" / "data"
 
+SITE_URL = "https://iantab.github.io/oakhouse-better/"  # our live site
 BASE_URL = "https://www.oakhouse.jp"
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

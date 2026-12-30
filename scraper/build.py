@@ -14,6 +14,7 @@ Outputs (all gitignored, regenerated every run):
     web/src/data/areas.json, codes.json, amenities.json, meta.json
     web/public/data/search-index.json   compact rows the results page filters in the browser (and the
                                         line search page reads at build time)
+    web/public/data/history.json        when rooms became free and past prices (see history.py)
     web/public/data/*.json              copies of the above for `npm run data:pull`
 
 Only facts are published (prices, sizes, stations, amenities, links); the operators' photos and
@@ -41,6 +42,7 @@ from typing import Any, Iterator
 
 import amenities as am
 import checks
+import history
 import xross
 from common import CACHE_DIR, STATE_DIR, WEB_DATA, WEB_PUBLIC_DATA, PoliteClient, log, read_json, setup_logging, write_json
 from fetch import cache_path, fetch_all
@@ -208,6 +210,7 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
         rooms.append({k: v for k, v in {
             "id": r["id"], "number": r["number"], "status": r["status"], "from": r["available_from"],
             "rent": r["rent"], "maint": r["maintenance"], "total": r["monthly_total"], "fee": r["contract_fee"],
+            "since": r["free_since"], "was": r["price_before"],
             "size": r["size_m2"], "floor": r["floor"], "type": r["room_type"], "plan": r.get("floor_plan"),
             "occ": r.get("max_occupancy"),
             "gender": "women" if "women_only" in keys else "men" if "men_only" in keys else None,
@@ -247,6 +250,7 @@ def step(name: str) -> Iterator[None]:
 def fetch_stage(args: argparse.Namespace) -> None:
     """Network only: download both sites into the cache and record what was fetched in the manifest."""
     with step("fetch"):
+        history.download()
         # Xross runs alongside Oakhouse (different hosts, so neither slows the other); its room lists are
         # capped at 30/min, so it takes about an hour, longer than Oakhouse's whole crawl.
         pool = ThreadPoolExecutor(max_workers=1)
@@ -346,6 +350,10 @@ def process_stage(args: argparse.Namespace) -> None:
                 p["stations"] = nearest_stations(p, stations, grid) if stations else []
             geocoder.save()
 
+        scraped = [op for op in OPERATORS if manifest.get(op) is not None and not (op == "xross" and args.no_xross)]
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        room_history = history.update(props, scraped, now)
+
         # 3. Amenities + compact search index
         with step("amenities + search index"):
             amenity_keys = [a["key"] for a in am.catalog()]
@@ -380,6 +388,8 @@ def process_stage(args: argparse.Namespace) -> None:
                         "d": r["available_from"], "r": r["rent"], "t": r["monthly_total"],
                         "sz": r["size_m2"], "f": r["floor"], "rt": r["room_type"], "rc": room_class(r["room_type"]),
                         "am": sorted(amenity_index[k] for k in keys), "l": unit_url(p, r),
+                        **({"fs": r["free_since"]} if r["free_since"] else {}),
+                        **({"pd": r["price_before"]} if r["price_before"] else {}),
                     })
             for operator in OPERATORS:
                 _summary(operator, [p for p in props if p["operator"] == operator])
@@ -389,11 +399,9 @@ def process_stage(args: argparse.Namespace) -> None:
                     for (group, label, icon), n in misses[:15]:
                         log.info("  %5d  %-14s %-44s icon=%s", n, group, label, icon)
 
-        scraped = [op for op in OPERATORS if manifest.get(op) is not None and not (op == "xross" and args.no_xross)]
         baseline = None if limited else _safety_check(
             {op: checks.measure([p for p in props if p["operator"] == op]) for op in scraped}, args)
 
-        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         meta = {"updated": now, "scraper": os.environ.get("SCRAPER_VERSION"),  # see .github/scripts/should-scrape.sh
                 "properties": len(props), "units": n_units,
                 "available": sum(1 for u in index_units if u["s"] != "f"),
@@ -412,6 +420,7 @@ def process_stage(args: argparse.Namespace) -> None:
             write_json(WEB_DATA / "buildings.json", buildings)  # our building pages, read at build time
             write_json(WEB_PUBLIC_DATA / "search-index.json",
                        {"updated": now, "amenities": amenity_keys, "properties": index_props, "units": index_units})
+            write_json(WEB_PUBLIC_DATA / "history.json", room_history)
             # Publish the generated files too, so `npm run data:pull` can fetch them from the live site
             for name in ("areas.json", "codes.json", "amenities.json", "meta.json", "buildings.json"):
                 shutil.copyfile(WEB_DATA / name, WEB_PUBLIC_DATA / name)

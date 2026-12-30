@@ -5,8 +5,8 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
-import { categoryLabel, OPERATORS } from '../../lib/filter';
-import { plural, roomName, yen } from '../../lib/format';
+import { categoryLabel, isNew, OPERATORS } from '../../lib/filter';
+import { dropLabel, plural, roomName, yen } from '../../lib/format';
 import { icon } from '../../lib/icons';
 import type { Building, BuildingRoom } from '../../lib/types';
 
@@ -18,7 +18,7 @@ const found = getBuilding(Astro.params.id!);
 if (!found) return Astro.redirect(`${import.meta.env.BASE_URL}404/`);
 const b: Building = found;
 const base = import.meta.env.BASE_URL;
-const { amenities, lines } = getData();
+const { amenities, lines, meta } = getData();
 const amenityLabel = Object.fromEntries(amenities.items.map((a) => [a.key, a.label]));
 const amenityGroup = Object.fromEntries(amenities.items.map((a) => [a.key, a.group]));
 const lineName = Object.fromEntries(lines.map((l) => [l.id, l.name]));
@@ -158,6 +158,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                     <tr>
                       <td>
                         <span class={`badge status-${r.status}`}>{STATUS[r.status]}</span>
+                        {isNew(r.since, meta.updated) && <>{' '}<span class="badge is-new">New</span></>}
                         {r.status === 'soon' && r.from && <div class="text-xs whitespace-nowrap text-muted-foreground">from {r.from}</div>}
                       </td>
                       <td>
@@ -169,6 +170,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                       </td>
                       <td class="num">
                         <strong>{yen(r.total ?? r.rent)}</strong>
+                        {r.was && <div class="price-drop">{dropLabel(r.was)}</div>}
                         {r.rent != null && r.total != null && r.total !== r.rent && (
                           <div class="text-xs text-muted-foreground">rent {yen(r.rent)} + {yen(r.maint)}</div>
                         )}

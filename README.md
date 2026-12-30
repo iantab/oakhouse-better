@@ -13,6 +13,8 @@ a train line, narrow it down by price, room and building, then open the room on 
   browser, so there's no server or database.
 - **Facts only.** The site shows prices, sizes, stations, amenities and building facts. The operators' photos and
   descriptions are theirs, so every room links to its page on the operator's site instead.
+- **"New" and price drops** come from `data/history.json`, which each scrape reads from the live site, adds to and
+  publishes again. A room is new for 7 days after it became free; a lower price is marked for 14 days.
 
 ## Updates
 

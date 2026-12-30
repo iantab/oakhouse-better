@@ -31,7 +31,7 @@ export interface Query {
   page: number;
 }
 
-const SORTS = ['price', 'walk', 'size', 'available'] as const;
+const SORTS = ['price', 'newest', 'walk', 'size', 'available'] as const;
 /** Sort used when the URL has none (and left out of URLs). */
 export const DEFAULT_SORT: Query['sort'] = 'price';
 
@@ -208,6 +208,11 @@ const amenities: Filter<number[]> = {
 
 export const price = (u: IndexUnit) => u.t ?? u.r;
 
+const NEW_FOR_DAYS = 7;
+/** Whether a room that became free at `since` still counts as new in data from `updated`. */
+export const isNew = (since: string | undefined, updated: string) =>
+  since != null && Date.parse(updated) - Date.parse(since) < NEW_FOR_DAYS * 86_400_000;
+
 /** Every filter group a room must pass, besides the location picks (see eachCandidate). */
 export const FILTERS: Filter<any>[] = [
   anyOf('op', (q) => q.ops, ({ p }) => p.o),
@@ -286,8 +291,10 @@ export function search(index: SearchIndex, q: Query): { groups: Group[]; unitCou
   const maxSize = (g: Group) => Math.max(...g.units.map((u) => u.sz ?? 0));
   const firstDate = (g: Group) =>
     Math.min(...g.units.map((u) => (u.s === 'a' ? 0 : u.d ? Date.parse(u.d) : Infinity)));
+  const newest = (g: Group) => g.units.reduce((max, u) => ((u.fs ?? '') > max ? u.fs! : max), '');
   const sorters: Record<Query['sort'], (a: Group, b: Group) => number> = {
     price: (a, b) => minPrice(a) - minPrice(b),
+    newest: (a, b) => newest(b).localeCompare(newest(a)) || minPrice(a) - minPrice(b),
     walk: (a, b) => (a.walk ?? 99) - (b.walk ?? 99) || minPrice(a) - minPrice(b),
     size: (a, b) => maxSize(b) - maxSize(a),
     available: (a, b) => firstDate(a) - firstDate(b) || minPrice(a) - minPrice(b),

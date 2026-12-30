@@ -56,6 +56,10 @@
   .badge.status-soon { background: var(--soon-soft); color: var(--soon); }
   .badge.status-full { @apply bg-muted text-muted-foreground; }
 
+  /* Rooms that became free or got cheaper recently */
+  .badge.is-new { @apply bg-primary text-primary-foreground; }
+  .price-drop { @apply text-xs font-medium whitespace-nowrap; color: var(--available); }
+
   /* Room gender badges */
   .badge.gender-women { background: var(--women-soft); color: var(--women); }
   .badge.gender-men { background: var(--men-soft); color: var(--men); }
