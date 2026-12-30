@@ -7,7 +7,9 @@ import build
     ("¥55,000 (tax incl.)", 55000),
     ("50,000 yen(Excluding tax)", 55000),
     ("15,000 yen(Excluding tax)", 16500),
-    ("Free", None),
+    ("50,000 yen (tax excluded)", 55000),
+    ("1 month of rent", None),
+    ("Free, no charge", None),
     ("", None),
 ])
 def test_move_out_fee_includes_tax(text, fee):

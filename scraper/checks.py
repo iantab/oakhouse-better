@@ -31,6 +31,7 @@ def measure(props: list[dict[str, Any]]) -> Stats:
     rooms = [r for p in props for r in p["rooms"]]
     houses = [p for p in props if p["kind"] == "house"]
     house_rooms = [r for p in houses for r in p["rooms"]]
+    apartment_rooms = [r for p in props if p["kind"] != "house" for r in p["rooms"]]
     return {
         "counts": {"houses": len(houses), "apartments": len(props) - len(houses), "units": len(rooms)},
         "missing": {
@@ -42,6 +43,10 @@ def measure(props: list[dict[str, Any]]) -> Stats:
             "rooms without a size": _share(rooms, lambda r: r["size_m2"] is None),
             # Share houses only: most Oakhouse apartments never state one, so their mix would move the share
             "share-house rooms without a contract fee": _share(house_rooms, lambda r: r["contract_fee"] is None),
+            # Leases state either a contract fee or an estimate of the initial cost; only Xross charges for moving out
+            "apartments without an upfront cost": _share(
+                apartment_rooms, lambda r: r["contract_fee"] is None and r.get("initial_cost") is None),
+            "buildings without a moving-out fee": _share(props, lambda p: p.get("move_out_fee") is None),
             "share-house rooms without a room type": _share(house_rooms, lambda r: not r["room_type"]),
         },
     }

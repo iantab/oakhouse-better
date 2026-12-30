@@ -39,8 +39,9 @@ export const unitCost = (p: IndexProperty, u: IndexUnit, months: number) =>
 
 /** What the totals leave out; shown wherever they are. */
 export const COST_NOTE =
-  'Totals are estimates: the monthly cost plus the one-time fees each listing states. Guarantor, renewal and utility ' +
-  'costs can come on top, standard leases can charge for leaving early, and a + means the listing states no one-time fees.';
+  'Totals are estimates: the monthly cost plus the one-time fees each listing states. They include any refundable ' +
+  'deposit and leave out free-rent offers. Guarantor, renewal and utility costs can come on top, and standard leases ' +
+  'can charge for leaving early. A + means the listing states no one-time fees.';
 
 /** A cost cell's content: "¥830,000" over "¥180,000 upfront", with a + when the fees aren't known. */
 export function costHtml(cost: StayCost | null) {

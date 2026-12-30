@@ -47,6 +47,17 @@ def test_lost_room_fields_fail(field, label):
     assert [p.split(" rose")[0] for p in problems(good, now)] == [label]
 
 
+def test_lost_one_time_costs_fail():
+    fees = {"move_out_fee": 55000}
+    good = [building("apartment", **fees) for _ in range(100)]
+    now = [building("apartment", contract_fee=None) for _ in range(100)]
+    assert [p.split(" rose")[0] for p in problems(good, now)] == [
+        "apartments without an upfront cost", "buildings without a moving-out fee"]
+    for r in (r for p in now for r in p["rooms"]):
+        r["initial_cost"] = 400000  # a standard lease states this instead of a contract fee
+    assert [p.split(" rose")[0] for p in problems(good, now)] == ["buildings without a moving-out fee"]
+
+
 def test_small_changes_pass():
     before = [building() for _ in range(100)]
     now = [building() for _ in range(92)] + [building(lat=None) for _ in range(4)]

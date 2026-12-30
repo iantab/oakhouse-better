@@ -44,7 +44,7 @@ _EMBED_RE = re.compile(r"maps\?output=embed&(?:amp;)?q=(-?\d+\.\d+),(-?\d+\.\d+)
 _LAYOUT_MARK = 'id="overview"'  # the "Property overview" section parse_xross reads; pages cached before Xross's
                                # December 2026 redesign don't have it
 _DATE_RE = re.compile(r"(\d{4})[/-](\d{2})[/-](\d{2})")
-_NUM_RE = re.compile(r"[\d,]+(?:\.\d+)?")
+_NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _AGE_RE = re.compile(r"(\d+)\s*to\s*(\d+)\s*years")
 _AP_RE = re.compile(r"^AP\d+\s+")
 
