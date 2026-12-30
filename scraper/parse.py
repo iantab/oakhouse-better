@@ -74,6 +74,12 @@ def _labelled_values(scope: LexborNode, title_sel: str) -> dict[str, str]:
     return out
 
 
+def _campaign(tree: LexborHTMLParser) -> list[str]:
+    """Titles of the building's campaigns: "¥20000 Off Initial Contract Fee!" → "¥20,000 Off Initial Contract Fee"."""
+    titles = [_text(a).rstrip("!！").replace("、", ",") for a in tree.css('a[data-url*="/campaign_modal/"]')]
+    return [re.sub(r"(?<=¥)\d{4,}", lambda m: f"{int(m[0]):,}", t) for t in titles if t]
+
+
 def _vacancy(available_from: str | None) -> str:
     """Status of a free room. Oakhouse keeps showing a move-in date after it has passed."""
     return "soon" if available_from and available_from > today() else "available"
@@ -96,7 +102,10 @@ def _parse_room(row: LexborNode) -> dict[str, Any]:
         while p is not None and p.tag != "p":
             p = p.next
         if label in ("Contract fee", "Rent", "Maintenance fee", "Monthly rent") and p is not None:
-            prices[label] = _yen(_text(p))
+            # A campaign strikes the regular price through and adds its own. A lower contract fee is what you pay;
+            # a lower rent ends after a few months, so the regular one stays.
+            text, regular = _text(p), _text(p.css_first("del"))
+            prices[label] = _yen(text.removeprefix(regular) if label == "Contract fee" else regular or text)
 
     details = {}
     for li in row.css("li.has-label"):
@@ -272,7 +281,7 @@ def parse_listing(html: str, kind: str, pid: int, base_url: str = "https://www.o
             label = _text(el)
             if label:
                 terms.append({"label": label, "icon": _icon(el)})
-    discounts = []
+    discounts = _campaign(tree)
     if "Available discounts and special offers" in boxes:
         for el in boxes["Available discounts and special offers"].css(".p-description__label > a, .p-description__label > span"):
             label = _text(el)
