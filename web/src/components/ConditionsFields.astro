@@ -20,7 +20,7 @@ const hasOther = index.units.some((u) => typeOf(buildings.get(u.p)!, u) === 'oth
 const types = Object.entries(TYPE_LABELS).filter(([value]) => value !== 'other' || hasOther);
 const LEASES: Record<string, Text> = { flexapt: 'lease.flexible', apartment: 'lease.standard', house: 'lease.standard' };
 // Shown next to the price instead of in the Contract group (they're cost questions).
-const COST_KEYS = ['no_key_money', 'no_deposit'];
+const COST_KEYS = ['utilities_included', 'no_key_money', 'no_deposit'];
 const costToggles = COST_KEYS.map((key) => amenities.items.find((a) => a.key === key)).filter((a) => a != null);
 const groups = Object.entries(amenities.groups).map(([key, label]) => ({
   key,

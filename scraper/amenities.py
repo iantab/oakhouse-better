@@ -59,6 +59,7 @@ AMENITIES: list[tuple[str, str, str, set[str], str | None]] = [
     ("short_term", "Short-term OK", "contract", {"monthly"}, r"Short-Term Rental|Monthly available"),
     ("no_deposit", "No security deposit", "contract", set(), r"^No security deposit$"),
     ("no_key_money", "No key money", "contract", set(), r"^No Key Money$"),
+    ("utilities_included", "Utilities included", "contract", set(), None),
     ("no_guarantor", "No guarantor needed", "contract", set(), r"^No guarantor company$"),  # and so no guarantor
     ("no_brokerage", "No brokerage fee", "contract", set(), r"^No brokerage Fee$"),
     ("guests_ok", "Overnight guests OK", "contract", {"overnight_guest_ok"}, r"Accommodation for friends"),
@@ -130,6 +131,11 @@ def property_amenities(prop: dict[str, Any]) -> tuple[set[str], set[str]]:
     # Oakhouse listings never state an age limit (Xross ones always do; see xross_property_amenities)
     if not any(re.search(r"\bage\b|years old", t["label"], re.I) for t in prop["terms"]):
         contract.add("age_40_plus")
+    # Oakhouse's own buildings: electricity, gas and water are in the maintenance fee and internet is free
+    # (oakhouse.jp/eng/apartment/qa/16, oakhouse.jp/eng/sharehouse). Brokered ones, with a card per unit, are plain leases.
+    if not any(r.get("type_key") == "card" for r in prop["rooms"]):
+        building.add("free_internet")
+        contract.add("utilities_included")
     return building, contract
 
 
@@ -278,14 +284,14 @@ def xross_property_amenities(prop: dict[str, Any]) -> tuple[set[str], set[str]]:
     """Building-level and contract amenities for an Xross House listing."""
     building = _xross_match(_xross_lines(prop["shared_facilities"]), _XROSS_BUILDING, "building")
     b = prop["building"]
-    contract = set()
+    contract = {"no_key_money"}  # the flat registration fee is all they charge at the start (x-house.co.jp/en/flow)
     promos = " | ".join(t["label"] for t in prop["terms"])
     if re.search(r"No security deposit", promos, re.I):
         contract.add("no_deposit")
     if re.search(r"agency fee|brokerage", promos, re.I):
         contract.add("no_brokerage")
-    if re.search(r"key money", promos, re.I):
-        contract.add("no_key_money")
+    if {"Water", "Electricity", "Gas"} <= set(prop["included"]):
+        contract.add("utilities_included")
     if prop["discounts"]:
         contract.add("campaign")
     if re.search(r"as short as one month", b.get("Contract Period", "")):

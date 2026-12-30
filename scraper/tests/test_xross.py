@@ -85,7 +85,7 @@ def test_amenities():
     p = parse()
     building, contract = am.xross_property_amenities(p)
     assert building == {"shared_washer", "elevator", "free_internet", "bike_parking"}
-    assert contract == {"no_deposit", "campaign", "short_term", "foreigners_ok"}
+    assert contract == {"no_deposit", "no_key_money", "campaign", "short_term", "foreigners_ok", "utilities_included"}
     assert {"two_people", "women_only", "furnished"} <= am.xross_unit_amenities(p["rooms"][0], building, contract)
 
 
@@ -93,6 +93,10 @@ def test_amenities():
 def test_free_internet_of_an_apartment(internet):
     room = {**parse()["rooms"][0], "facilities": {"Internet": [{"label": internet}]}}
     assert "free_internet" in am.xross_unit_amenities(room, set(), set())
+
+
+def test_utilities_that_are_not_all_included():
+    assert "utilities_included" not in am.xross_property_amenities(parse(DETAIL.replace("<li>Gas</li>", "")))[1]
 
 
 def test_unknown_layout_is_an_error():
