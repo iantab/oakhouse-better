@@ -35,7 +35,7 @@ const similar = similarNearby(getData().index, Astro.props.building);
                     <strong class="tabular-nums">{yen(from)}</strong>
                     <span class="text-muted-foreground"> / month{rooms > 1 && ' and up'} · {plural(rooms, 'room')}</span>
                   </span>
-                  {free != null && <span class="text-xs text-muted-foreground">{free ? `Free from ${free}` : 'Free soon'}</span>}
+                  <span class="text-xs text-muted-foreground">{free}</span>
                   <span class="meta">
                     <Fragment set:html={icon('pin', 14)} /> {km != null ? `${distanceLabel(km)} away` : `In ${p.w}`}
                     {station?.[1] != null && ` · ${station[0]} ${station[1]} min walk`}

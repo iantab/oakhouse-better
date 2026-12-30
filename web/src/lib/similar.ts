@@ -15,8 +15,8 @@ export interface SimilarBuilding {
   /** How many of its rooms are similar and free now or soon, and the lowest monthly price among those. */
   rooms: number;
   from: number;
-  /** When the first of them comes free: null for now, '' when the operator only says soon. */
-  free: string | null;
+  /** When they come free, e.g. "2 free now". */
+  free: string;
 }
 
 interface Room {
@@ -25,7 +25,7 @@ interface Room {
   price: number;
   /** Who can rent it, when not everyone. */
   only: 'w' | 'm' | null;
-  /** As in SimilarBuilding. */
+  /** The date it comes free: null for now, '' when the operator only says soon. */
   free: string | null;
 }
 
@@ -44,7 +44,7 @@ function listed(index: SearchIndex) {
     const women = index.amenities.indexOf('women_only');
     const men = index.amenities.indexOf('men_only');
     const only = (u: IndexUnit) => (u.am.includes(women) ? 'w' : u.am.includes(men) ? 'm' : null);
-    const latest = new Date(Date.parse(index.updated) + MAX_WAIT_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const latest = new Date((Date.parse(index.updated) || 0) + MAX_WAIT_DAYS * 86_400_000).toISOString().slice(0, 10);
     byId = new Map(index.properties.map((p) => [p.id, { p, all: [], open: [] }]));
     for (const u of index.units) {
       const monthly = price(u);
@@ -52,7 +52,8 @@ function listed(index: SearchIndex) {
       if (monthly == null || !building) continue;
       const type = typeOf(building.p, u);
       // The apartments in share houses and social residences are let furnished on flexible terms, like flexapt
-      const kind = u.rc ?? (type === 'share' || type === 'social' ? 'flexapt' : type);
+      const home = type === 'share' || type === 'social' ? 'flexapt' : type;
+      const kind = u.rc ?? (u.ic != null ? 'apartment' : home); // only standard leases state all upfront costs
       const room: Room = { kind, price: monthly, only: only(u), free: u.s === 's' ? (u.d ?? '') : null };
       building.all.push(room);
       if (u.s !== 'f' && (room.free ?? '') <= latest) building.open.push(room);
@@ -96,17 +97,25 @@ export function similarNearby(index: SearchIndex, id: number, limit = 4): Simila
     if (km == null ? p.a.join('/') !== ward : km > MAX_KM) continue;
     const rooms = open.filter(similar);
     if (!rooms.length) continue;
-    const waits = rooms.map((r) => r.free);
     found.push({
       p,
       km,
       rooms: rooms.length,
       from: Math.min(...rooms.map((r) => r.price)),
-      free: waits.includes(null) ? null : (waits.filter(Boolean).sort()[0] ?? ''),
+      free: freeLabel(rooms.map((r) => r.free)),
     });
   }
   const far = (s: SimilarBuilding) => s.km ?? MAX_KM;
   return found.sort((a, b) => far(a) - far(b) || a.from - b.from).slice(0, limit);
+}
+
+/** The lowest price can belong to a room that comes free later than the others, so this says how many it is about. */
+function freeLabel(dates: Room['free'][]) {
+  const now = dates.filter((d) => d == null).length;
+  if (now) return now === dates.length ? 'Free now' : `${now} free now`;
+  const [first] = dates.filter(Boolean).sort();
+  if (!first) return 'Free soon';
+  return dates.every((d) => d === first) ? `Free from ${first}` : `First one free from ${first}`;
 }
 
 /** "350 m", "1.2 km". Addresses are only placed to within a block or so. */

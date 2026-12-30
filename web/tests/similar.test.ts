@@ -39,6 +39,7 @@ describe('similarNearby', () => {
       [{ c: 'FURNISHED APARTMENT', ...north(2) }, home],
       [{ c: 'HOTEL STAY', ...north(3) }, home],
       [{ c: 'SOCIAL RESIDENCE', ...north(4) }, home],
+      [{ ...north(4.5) }, { ...home, ic: 300000 }],
     );
     expect(ids(index)).toEqual([3, 5]);
   });
@@ -62,10 +63,11 @@ describe('similarNearby', () => {
   it('says when the first room comes free, up to two months ahead', () => {
     const soon = (d: string | null) => ({ s: 's' as const, d });
     const free = (...rooms: Partial<IndexUnit>[]) => similarNearby(listings([{}, {}], [north(1), ...rooms]), 1).map((s) => [s.rooms, s.free]);
-    expect(free(soon('2027-02-01'), {})).toEqual([[2, null]]);
-    expect(free(soon('2027-02-01'), soon('2027-01-10'), soon(null))).toEqual([[3, '2027-01-10']]);
-    expect(free(soon(null))).toEqual([[1, '']]);
-    expect(free(soon('2027-02-27'), soon('2027-02-28'))).toEqual([[1, '2027-02-27']]);
+    expect(free({}, {})).toEqual([[2, 'Free now']]);
+    expect(free(soon('2027-02-01'), {})).toEqual([[2, '1 free now']]);
+    expect(free(soon('2027-02-01'), soon('2027-01-10'), soon(null))).toEqual([[3, 'First one free from 2027-01-10']]);
+    expect(free(soon(null))).toEqual([[1, 'Free soon']]);
+    expect(free(soon('2027-02-27'), soon('2027-02-28'))).toEqual([[1, 'Free from 2027-02-27']]);
     expect(free(soon('2027-08-23'))).toEqual([]);
   });
   it('goes by the ward when a building has no place on the map', () => {
@@ -79,6 +81,7 @@ describe('similarNearby', () => {
   it('has nothing for a building without prices or a match', () => {
     expect(ids(listings([{}, { t: null, r: null }], [north(1), {}]))).toEqual([]);
     expect(similarNearby(listings([{}, {}]), 99)).toEqual([]);
+    expect(similarNearby({ updated: '', amenities: [], properties: [], units: [] }, 1)).toEqual([]);
   });
 });
 
