@@ -14,6 +14,7 @@ import build
     ("50,000 + tax (55,000 yen)", 55000),
     ("¥55,000 (tax incl.), key 500 yen + tax", 55000),
     ("50,000 yen (10% tax excluded)", 55000),
+    ("50,000 yen + tax, 30 days notice", 55000),
     ("(tax excluded) 50,000 yen", 55000),
     ("Free, no charge", 0),  # stated, so not missing data
     ("Free of charge.", 0),
