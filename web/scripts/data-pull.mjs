@@ -17,6 +17,7 @@ const files = {
   'meta.json': ['src/data', 'public/data'],
   'buildings.json': ['src/data', 'public/data'],
   'search-index.json': ['public/data'],
+  'history.json': ['public/data'], // only the scraper reads it, but every deploy has to carry it on
 };
 
 for (const [name, dirs] of Object.entries(files)) {

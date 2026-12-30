@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { search } from '../src/lib/filter';
+import { isNew, search } from '../src/lib/filter';
 import { index, query } from './sample';
 
 /** Room ids matching a query string, in result order. */
@@ -62,6 +62,7 @@ describe('order', () => {
   test.each([
     ['', [1, 4, 3, 2]],
     ['sort=nonsense', [1, 4, 3, 2]],
+    ['sort=newest', [4, 2, 1, 3]], // 1 and 3 have nothing new, so by price
     ['sort=walk', [4, 1, 2, 3]],
     ['sort=size', [4, 3, 1, 2]],
     ['sort=available', [1, 2, 4, 3]],
@@ -70,4 +71,12 @@ describe('order', () => {
   test('rooms free now come before rooms free soon, then full ones', () => {
     expect(rooms('area=tokyo/shibuya-meguro/shibuya&status=all')).toEqual(['1a', '1b', '1c']);
   });
+});
+
+test('a room counts as new for a week', () => {
+  const since = '2026-12-30T09:00:00+00:00';
+  expect(isNew(since, since)).toBe(true);
+  expect(isNew(since, '2027-01-06T08:59:59+00:00')).toBe(true);
+  expect(isNew(since, '2027-01-06T09:00:00+00:00')).toBe(false);
+  expect(isNew(undefined, since)).toBe(false);
 });

@@ -15,3 +15,6 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} $
 
 /** A room's number; houses let as a whole are listed with just a dash. */
 export const roomName = (number: string) => (number === '-' ? 'Whole house' : number);
+
+/** Shown under a price that dropped recently. */
+export const dropLabel = (before: number) => `↓ was ${yen(before)}`;
