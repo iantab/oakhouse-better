@@ -67,7 +67,7 @@ function popupHtml(f: MapGeoJSONFeature, t: Translator) {
   return `<div class="map-popup">
     <div class="body">
       <p class="text-xs text-muted-foreground">${esc(p.kind)}</p>
-      <h3 class="font-semibold leading-snug">${esc(p.name)}</h3>
+      <h2 class="font-semibold leading-snug">${esc(p.name)}</h2>
       <p class="text-sm">${t.count(rooms, 'matchingRoom')}${p.from != null && p.from !== '' ? ` · ${t('room.fromPrice', { price: `<strong>${yen(Number(p.from))}</strong>` })}` : ''}</p>
       ${p.total ? `<p class="text-sm">${p.total}</p>` : ''}
       ${p.station ? `<p class="text-xs text-muted-foreground">${esc(p.station)}</p>` : ''}

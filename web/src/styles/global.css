@@ -57,7 +57,7 @@
   /* Room status badges */
   .badge.status-available { background: var(--available-soft); color: var(--available); }
   .badge.status-soon { background: var(--soon-soft); color: var(--soon); }
-  .badge.status-full { @apply bg-muted text-muted-foreground; }
+  .badge.status-full { @apply bg-muted text-foreground/70; }
 
   /* Rooms that became free or got cheaper recently */
   .badge.is-new { @apply bg-primary text-primary-foreground; }
@@ -123,7 +123,7 @@
   .prop-card { @apply gap-0 py-0; }
   .prop-card > header { @apply pt-4 pb-3; }
   .prop-card > :last-child { @apply pb-4; }
-  .prop-card h3 a { @apply hover:text-primary; }
+  .prop-card h2 a { @apply hover:text-primary; }
   .ext-icon { @apply ml-1 inline-block align-[-1px] text-muted-foreground; }
   .prop-card .links { @apply mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm; }
   .prop-card .links .meta-icon { @apply mr-1 inline-block align-[-2px] text-primary; }
