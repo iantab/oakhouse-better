@@ -1,0 +1,72 @@
+---
+// The visitor's saved searches, with how many rooms became free since they last opened each one (home page).
+// They are kept in the browser, so this stays hidden until the script finds some.
+---
+
+<section class="card saved-searches mt-8" data-base={import.meta.env.BASE_URL} hidden>
+  <header>
+    <h2>Your saved searches</h2>
+    <p>Kept in this browser. “New” counts rooms that became free since you last opened the search.</p>
+  </header>
+  <section><ul></ul></section>
+</section>
+
+<script>
+  import { DEFAULT_SORT, loadIndex } from '../lib/filter';
+  import { queryString } from '../lib/form';
+  import { esc, num, plural } from '../lib/format';
+  import { icon } from '../lib/icons';
+  import { followSearches, removeSearch, restoreSearch, savedSearches, searchNews, type SavedSearch } from '../lib/searches';
+  import type { SearchIndex } from '../lib/types';
+
+  const section = document.querySelector<HTMLElement>('.saved-searches')!;
+  const list = section.querySelector('ul')!;
+  const results = `${section.dataset.base}results/`;
+  /** Searches on screen: removed ones stay until the page is left, so a slip is easy to undo. */
+  let shown: SavedSearch[] = [];
+
+  function row(s: SavedSearch, index: SearchIndex | null) {
+    if (!savedSearches().some((o) => o.query === s.query)) {
+      return `<li><span class="name text-muted-foreground">Removed “${esc(s.name)}”</span>
+        <button class="btn" data-variant="outline" data-size="sm" type="button" data-undo="${esc(s.query)}">Undo</button></li>`;
+    }
+    const news = index && searchNews(s, index);
+    const params = new URLSearchParams(s.query);
+    if (news?.fresh && (params.get('sort') ?? DEFAULT_SORT) === DEFAULT_SORT) params.set('sort', 'newest'); // show those first
+    return `<li><span class="name"><a class="link" href="${esc(results + queryString(params))}">${esc(s.name)}</a>
+        ${news?.fresh ? `<span class="badge is-new">${num(news.fresh)} new</span>` : ''}</span>
+      <span class="count">${news ? plural(news.rooms, 'room') : ''}</span>
+      <button class="btn" data-variant="ghost" data-size="icon-sm" type="button" data-remove="${esc(s.query)}" aria-label="Remove ${esc(s.name)}" title="Remove">${icon('close', 16)}</button></li>`;
+  }
+
+  let index: SearchIndex | null = null;
+  function render() {
+    const saved = savedSearches();
+    shown = [...shown.map((s) => saved.find((o) => o.query === s.query) ?? s), ...saved.filter((s) => !shown.some((o) => o.query === s.query))];
+    list.innerHTML = shown.map((s) => row(s, index)).join('');
+    section.hidden = !shown.length;
+    // The listings are only downloaded for visitors with a saved search. Without them the links still work.
+    if (saved.length && !index) {
+      loadIndex(section.dataset.base!).then(
+        (data) => {
+          index = data;
+          render();
+        },
+        () => {},
+      );
+    }
+  }
+
+  list.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest('button');
+    const search = shown.find((s) => s.query === (button?.dataset.remove ?? button?.dataset.undo));
+    if (!button || !search) return;
+    if (button.dataset.undo != null) restoreSearch(search);
+    else removeSearch(search);
+    render();
+    // The button that had the focus was replaced by its opposite
+    list.querySelector<HTMLElement>(`li:nth-child(${shown.indexOf(search) + 1}) button`)?.focus();
+  });
+  followSearches(render);
+  render();
+</script>

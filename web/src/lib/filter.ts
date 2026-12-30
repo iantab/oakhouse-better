@@ -63,6 +63,19 @@ export function typeOf(p: Pick<IndexProperty, 'c'>, u: Pick<IndexUnit, 'rc'>): s
   return TYPE_OF[category] ?? 'other';
 }
 
+/** The filter options in words, in the order the form shows them. */
+export const TYPE_LABELS: Record<string, string> = {
+  share: 'Share house',
+  social: 'Social residence',
+  flexapt: 'Furnished apartment',
+  apartment: 'Apartment',
+  house: 'Detached house',
+  hotel: 'Hotel stay',
+  other: 'Other',
+};
+export const RC_LABELS: Record<string, string> = { private: 'Private room', semi: 'Semi-private', dorm: 'Dormitory' };
+export const STRUCT_LABELS: Record<string, string> = { wood: 'Wood', steel: 'Steel frame', rc: 'Concrete (RC/SRC)', none: 'Not stated' };
+
 /** Type values from older links. */
 const TYPE_ALIASES: Record<string, string> = { oakapt: 'flexapt' };
 

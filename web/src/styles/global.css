@@ -100,6 +100,12 @@
   .name-search .matches small { @apply text-xs text-muted-foreground; }
   .name-search .matches p { @apply px-2 py-3 text-sm text-muted-foreground; }
 
+  /* Saved searches */
+  .save-search[aria-pressed='true'] svg { fill: currentColor; }
+  .saved-searches li { @apply flex items-center gap-3 border-t py-2 first:border-t-0 first:pt-0 last:pb-0; }
+  .saved-searches .name { @apply min-w-0 flex-1; }
+  .saved-searches .count { @apply shrink-0; }
+
   /* Home: search method tiles */
   .tile { @apply transition-shadow hover:shadow-md hover:ring-primary/40; }
   .tile-icon { @apply mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary; }
