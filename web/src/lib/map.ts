@@ -163,16 +163,24 @@ export interface BuildingMap {
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
+/** Where the visitor left the map, kept with this visit in the browser's history, so that Back and reloading find it
+ *  again and a new link starts afresh. Not in the address: after "find my location", a copied link would give away
+ *  where they are. */
+interface View {
+  center: [number, number];
+  zoom: number;
+}
+
 export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
+  const last: View | undefined = history.state?.map;
   let fitted = false;
   let ready = false;
   let popup: Popup | null = null;
   const map = new MapLibre({
     container,
     style: STYLES[theme()],
-    center: [137.5, 36.2], // all of Japan until the data arrives
-    zoom: 4.3,
+    ...(last ?? { center: [137.5, 36.2], zoom: 4.3 }), // all of Japan until the data arrives
     attributionControl: { compact: true },
     fadeDuration: 0,
     locale: {
@@ -191,10 +199,23 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   const fit = () => {
     if (fitted || !ready || !data.features.length) return;
     fitted = true;
+    const places = data.features.map((f) => f.geometry.coordinates as [number, number]);
+    if (last && places.some((place) => map.getBounds().contains(place))) return;
     const b = new LngLatBounds();
-    for (const f of data.features) b.extend(f.geometry.coordinates as [number, number]);
+    for (const place of places) b.extend(place);
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
   };
+
+  // Resizing the window moves the map many times a second, and Safari only allows 100 history updates in 30 seconds
+  let saving: ReturnType<typeof setTimeout>;
+  map.on('moveend', () => {
+    clearTimeout(saving);
+    if (!fitted && !last) return; // all of Japan, until the data arrives
+    saving = setTimeout(() => {
+      const view: View = { center: map.getCenter().toArray(), zoom: map.getZoom() };
+      history.replaceState({ ...history.state, map: view }, '');
+    }, 300);
+  });
 
   // Re-adds our source/layers after a style change (theme toggle) as well as on first load
   map.on('style.load', () => {

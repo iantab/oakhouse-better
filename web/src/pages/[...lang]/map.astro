@@ -112,7 +112,7 @@ const t = translator(Astro.params.lang);
 
   function fromForm() {
     const params = formToParams(form);
-    history.replaceState(null, '', queryString(params) || location.pathname);
+    history.replaceState(history.state, '', queryString(params) || location.pathname); // keeps the map's position
     update(params);
   }
 
