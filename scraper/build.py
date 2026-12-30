@@ -180,8 +180,12 @@ def initial_cost(r: dict[str, Any]) -> int | None:
 def move_out_fee(p: dict[str, Any]) -> int | None:
     """Xross House charges for moving out: "¥55,000 (tax incl.)", or "50,000 yen(Excluding tax)"."""
     text = p["building"].get("Cancellation fee (moving out fee)", "")
+    m = _AMOUNT_RE.search(text)
+    if not m:
+        return 0 if re.search(r"\b(free|no charge|no fee|none)\b", text, re.I) else None
     fee = _amount(text)
-    return round(fee * 1.1) if fee and _PLUS_TAX_RE.search(text) else fee
+    note = re.split(r"\d", text[m.end():])[0]  # what follows this amount, not a second one ("¥55,000 (50,000 yen + tax)")
+    return round(fee * 1.1) if _PLUS_TAX_RE.search(note) else fee
 
 
 def unit_url(p: dict[str, Any], r: dict[str, Any]) -> str:
