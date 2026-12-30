@@ -41,6 +41,7 @@ from datetime import datetime, timezone
 from typing import Any, Iterator
 
 import amenities as am
+import areas
 import checks
 import history
 import xross
@@ -114,7 +115,13 @@ def _areas(props: list[dict[str, Any]], unit_counts: dict[int, int]) -> list[dic
         names = [p["prefecture"], p["region"], p["ward"]]
         node = tree
         for depth, slug in enumerate(p["area_path"]):
-            entry = node.setdefault(slug, {"slug": slug, "name": names[depth] or slug, "properties": 0, "units": 0, "children": {}})
+            if slug not in node:
+                name_ja = areas.name_ja(p["area_path"][:depth + 1])
+                if not name_ja:
+                    log.warning("no Japanese name in areas.py for %s", "/".join(p["area_path"][:depth + 1]))
+                node[slug] = {"slug": slug, "name": names[depth] or slug, "name_ja": name_ja, "properties": 0, "units": 0,
+                              "children": {}}
+            entry = node[slug]
             entry["properties"] += 1
             entry["units"] += unit_counts.get(p["id"], 0)
             node = entry["children"]

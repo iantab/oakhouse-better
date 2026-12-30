@@ -74,6 +74,7 @@ export interface SearchIndex {
 export interface AreaNode {
   slug: string;
   name: string;
+  name_ja: string | null;
   properties: number;
   units: number;
   children: AreaNode[];
