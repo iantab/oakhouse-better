@@ -5,10 +5,9 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 can't find its worker inside a bundle; Vite emits it as a file and gives us the URL
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { categoryLabel, OPERATORS, price, type Group } from './filter';
+import { categoryLabel, hasLocation, OPERATORS, price, type Group } from './filter';
 import { esc, plural, yen } from './format';
 import { icon } from './icons';
-import type { IndexProperty } from './types';
 
 setWorkerUrl(workerUrl);
 
@@ -30,9 +29,6 @@ const WARD_CLASSES = ['city', 'town', 'village'];
 
 type Theme = 'light' | 'dark';
 const theme = (): Theme => (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-
-/** Whether the map can show a building (the scraper doesn't find coordinates for every address). */
-export const hasLocation = (p: IndexProperty): p is IndexProperty & { lat: number; lng: number } => p.lat != null && p.lng != null;
 
 export function toGeoJSON(groups: Group[], base: string): FeatureCollection<Point> {
   const features: Feature<Point>[] = [];
