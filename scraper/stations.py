@@ -13,7 +13,8 @@ import hashlib
 import math
 import time
 import re
-from collections import defaultdict
+import unicodedata
+from collections import Counter, defaultdict
 from typing import Any
 
 from common import CACHE_DIR, TOOL_UA, WEB_DATA, PoliteClient, log, read_json, setup_logging, write_json
@@ -125,6 +126,49 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
 
 
+# English names OpenStreetMap doesn't have
+NAMES = {"上熊谷": "Kami-Kumagaya", "川西能勢口": "Kawanishi-noseguchi"}
+CHOME = "itchome nichome sanchome yonchome gochome rokuchome nanachome hatchome kyuchome".split()
+NEARBY_M = 1500  # parts of one station are at most this far apart
+
+
+def _is_public(tags: dict[str, str]) -> bool:
+    """False for places mapped like a station that nobody commutes from: rides in parks and museums, stations
+    where railways train their staff, cable cars (often to a temple) and freight terminals."""
+    return not (tags.get("usage") in ("tourism", "training") or tags.get("access") == "private"
+                or tags.get("station") == "funicular" or "貨物" in tags.get("name", "") + tags.get("operator", ""))
+
+
+def _plain(name: str) -> str:
+    """Letters and digits only, to compare spellings: "Kami-Ōoka" → "kamiooka", "Gamo 4-chome" → "gamoyonchome"."""
+    name = "".join(c for c in unicodedata.normalize("NFKD", name).casefold() if c.isalnum())
+    return re.sub(r"([1-9])chome", lambda m: CHOME[int(m[1]) - 1], name)
+
+
+def name_alike(stations: list[dict[str, Any]]) -> None:
+    """Give the parts of a station one English name. Operators each map their own part and spell it their own way
+    ("Kichijoji", "Kichijōji"), or leave the English name out."""
+    by_name: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for s in stations:
+        by_name[s["name_ja"]].append(s)
+
+    def near(s: dict[str, Any]) -> list[dict[str, Any]]:
+        return [o for o in by_name[s["name_ja"]] if math.hypot(
+            (o["lat"] - s["lat"]) * 111_000, (o["lng"] - s["lng"]) * 111_000 * math.cos(math.radians(s["lat"]))) <= NEARBY_M]
+
+    for s in stations:
+        if s["name"] == s["name_ja"]:
+            s["name"] = next((o["name"] for o in near(s) if o["name"] != s["name_ja"]), NAMES.get(s["name_ja"], s["name"]))
+    names = {}
+    for s in stations:
+        spellings = Counter(o["name"] for o in near(s) if _plain(o["name"]) == _plain(s["name"]))
+        # The one without accents, like most names we have; then the most common one
+        names[s["id"]] = min(spellings, key=lambda n: (not n.isascii(), -spellings[n], n))
+    for s in stations:
+        s["name"] = names[s["id"]]
+        s["slug"] = _slugify(s["name"])
+
+
 def build(
     client: PoliteClient, coords: list[tuple[float, float]], refresh: bool = False
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -173,7 +217,7 @@ def build(
     stations = []
     for nid, n in nodes.items():
         tags = n.get("tags", {})
-        if tags.get("railway") not in ("station", "halt") or tags.get("disused") == "yes":
+        if tags.get("railway") not in ("station", "halt") or tags.get("disused") == "yes" or not _is_public(tags):
             continue
         route_ids = set(routes_by_member.get(nid, set()))
         for aid in areas_by_station.get(nid, []):
@@ -217,6 +261,7 @@ def build(
             "lines": sorted(line_ids),
         })
 
+    name_alike(stations)
     stations.sort(key=lambda s: (s["name"] or "", s["id"]))
     return stations, sorted(lines.values(), key=lambda l: l["name"])
 
