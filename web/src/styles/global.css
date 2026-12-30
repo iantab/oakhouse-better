@@ -70,6 +70,22 @@
   .table :is(td, th).num { @apply text-right whitespace-nowrap tabular-nums; }
   .table tr.is-full td { @apply text-muted-foreground; }
 
+  /* Save a room to the shortlist: an outline heart, filled once saved */
+  .table .save { @apply w-px pe-0; }
+  .save-room { @apply -my-1 text-muted-foreground; }
+  .save-room[aria-pressed='true'] { color: var(--women); }
+  .save-room[aria-pressed='true'] svg { fill: currentColor; }
+
+  /* Shortlist: one column per room, with the row labels in view while scrolling sideways */
+  .compare { @apply w-auto min-w-full; }
+  .compare :is(td, th) { @apply align-top whitespace-normal; }
+  .compare :is(td, thead th) { @apply min-w-48 max-w-72; }
+  .compare tbody th, .compare thead th:first-child { @apply sticky left-0 z-10 w-24 min-w-24 bg-card py-2.5 font-medium sm:w-32 sm:min-w-32; }
+  .compare thead th { @apply py-3 text-sm font-normal text-foreground; }
+  .compare .best { @apply font-semibold text-primary; }
+  /* Taken off the list, but shown until the page is left, so a slip is easy to undo */
+  .compare .is-removed { @apply opacity-40; }
+
   /* Home: search method tiles */
   .tile { @apply transition-shadow hover:shadow-md hover:ring-primary/40; }
   .tile-icon { @apply mb-3 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary; }

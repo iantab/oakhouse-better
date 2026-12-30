@@ -1,0 +1,210 @@
+---
+// The visitor's saved rooms side by side. The list lives in their browser; a copied link carries the rooms in its
+// address (?room=…&room=…), so opening it shows someone else's list without touching their own.
+import Base from '../layouts/Base.astro';
+import StaleNotice from '../components/StaleNotice.astro';
+import { COST_NOTE, STAYS } from '../lib/cost';
+import { plural } from '../lib/format';
+
+const base = import.meta.env.BASE_URL;
+---
+
+<Base title="Shortlist" description="Compare saved rooms on price, size, fees and walk to the station.">
+  <StaleNotice />
+
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight" id="headline">Shortlist</h1>
+      <p class="text-sm text-muted-foreground" id="subline">Saved in this browser only.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2" id="tools" hidden>
+      <label class="label text-sm" for="stay">Cost for</label>
+      <select class="select" id="stay">
+        {STAYS.map((m) => <option value={m} selected={m === 6}>{plural(m, 'month')}</option>)}
+      </select>
+      <button class="btn" data-variant="outline" type="button" id="copy">Copy link</button>
+      <button class="btn" data-variant="outline" type="button" id="clear">Clear list</button>
+      <button class="btn" type="button" id="save-all" hidden>Save all to my shortlist</button>
+    </div>
+  </div>
+
+  <div class="field mb-4" id="link-field" hidden>
+    <label for="link">Copy this link</label>
+    <input id="link" type="text" readonly />
+  </div>
+  <p class="mb-4 text-sm text-muted-foreground" id="gone" hidden>
+    <span id="gone-text"></span> <button class="link" type="button" id="forget">Remove from the list</button>
+  </p>
+
+  <div id="compare" aria-live="polite"></div>
+  <p class="mt-4 text-sm text-muted-foreground" id="cost-note" hidden>{COST_NOTE}</p>
+
+  <template id="empty">
+    <section class="empty border">
+      <header>
+        <h2>No saved rooms</h2>
+        <p>Tap the heart next to a room in the results or on a building page to compare it here.</p>
+      </header>
+      <section class="flex flex-wrap justify-center gap-2">
+        <button class="btn" data-variant="outline" type="button" id="undo" hidden>Undo clear</button>
+        <a class="btn" href={`${base}search/area/`}>Search by area</a>
+        <a class="btn" data-variant="outline" href={`${base}results/`}>All listings</a>
+      </section>
+    </section>
+  </template>
+</Base>
+
+<script>
+  import { bestOf, byWalk, findRooms, type ComparedRoom } from '../lib/compare';
+  import { costHtml, STAYS, unitCost } from '../lib/cost';
+  import { categoryLabel, loadIndex, OPERATORS, price } from '../lib/filter';
+  import { queryString } from '../lib/form';
+  import { esc, floorLabel, plural, roomName, yen } from '../lib/format';
+  import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
+  import { SAVED_CHANGED, saveButton, savedRooms, setSavedRooms, syncSaved } from '../lib/shortlist';
+  import type { SearchIndex } from '../lib/types';
+
+  const base = import.meta.env.BASE_URL;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const compare = $('compare');
+  const staySel = $<HTMLSelectElement>('stay');
+  const params = new URLSearchParams(location.search);
+  /** Rooms in the address: a list someone shared. */
+  const shared = [...new Set(params.getAll('room'))];
+  const STRUCTURE = { wood: 'Wood', steel: 'Steel frame', rc: 'Reinforced concrete' } as const;
+
+  const stay = Number(params.get('stay'));
+  if (STAYS.includes(stay)) staySel.value = String(stay);
+
+  /** Keys on screen. Rooms taken off the list stay in view (dimmed) until the page is left. */
+  let keys = shared.length ? shared : savedRooms();
+  let cleared: string[] = [];
+  /** The ones that are still listed. */
+  let listed: string[] = [];
+
+  function table(rooms: ComparedRoom[], index: SearchIndex, months: number) {
+    const costs = rooms.map(({ p, u }) => unitCost(p, u, months));
+    const walks = rooms.map(({ p }) => byWalk(p)[0]?.[1]);
+    const row = (label: string, cell: (r: ComparedRoom, i: number) => string, best = new Set<number>()) =>
+      `<tr><th scope="row">${label}</th>${rooms
+        .map((r, i) => `<td data-room="${esc(r.key)}"${best.has(i) ? ' class="best"' : ''}>${cell(r, i) || '—'}</td>`)
+        .join('')}</tr>`;
+    return `<div class="card py-0"><div class="table-container"><table class="table compare">
+      <thead><tr><th><span class="sr-only">Room</span></th>${rooms
+        .map(({ key, p, u }) => `<th scope="col" data-room="${esc(key)}">
+          <div class="flex items-start justify-between gap-2">
+            <span class="kind">${esc(categoryLabel(p.c))} · ${OPERATORS[p.o].name}</span>${saveButton(key, u.n)}
+          </div>
+          <a class="font-semibold hover:text-primary" href="${buildingUrl(base, p, months)}">${esc(p.n)}</a>
+          <div class="mt-1">${extLink(u.l, `Room ${esc(roomName(u.n))}`, 'link')}</div>
+        </th>`)
+        .join('')}</tr></thead>
+      <tbody>
+        ${row('Status', ({ u }) => statusHtml(u, index.updated) + genderHtml(u, index))}
+        ${row('Monthly', ({ u }) => monthlyHtml(u), bestOf(rooms.map(({ u }) => price(u)), 'low'))}
+        ${row(plural(months, 'month'), (_, i) => costHtml(costs[i]), bestOf(costs.map((c) => (c?.partial ? null : c?.total)), 'low'))}
+        ${row('Contract fee', ({ u }) => (u.fe != null ? yen(u.fe) : u.ic != null ? `${yen(u.ic)}<div class="text-xs text-muted-foreground">all upfront costs, first month included</div>` : 'Not stated'))}
+        ${row('Moving-out fee', ({ p }) => (p.mo ? yen(p.mo) : ''))}
+        ${row('Size', ({ u }) => (u.sz != null ? `${u.sz}㎡` : ''), bestOf(rooms.map(({ u }) => u.sz), 'high'))}
+        ${row('Walk to station', ({ p }) => byWalk(p).slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${walk} min` : ''}</div>`).join(''), bestOf(walks, 'low'))}
+        ${row('Area', ({ p }) => esc(p.w ?? ''))}
+        ${row('Room type', ({ u }) => esc(u.rt ?? ''))}
+        ${row('Floor', ({ u }) => floorLabel(u.f))}
+        ${row('Building', ({ p }) => [p.b ? STRUCTURE[p.b as keyof typeof STRUCTURE] : '', p.y ? `built ${p.y}` : ''].filter(Boolean).join(', '))}
+      </tbody>
+    </table></div></div>`;
+  }
+
+  /** The rooms a copied link carries: what's listed here, less what was taken off the visitor's own list. */
+  const toShare = () => (shared.length ? listed : listed.filter((k) => savedRooms().includes(k)));
+
+  /** Dim the rooms no longer on the visitor's own list. */
+  function markRemoved() {
+    const saved = new Set(savedRooms());
+    for (const cell of compare.querySelectorAll<HTMLElement>('[data-room]')) {
+      cell.classList.toggle('is-removed', !shared.length && !saved.has(cell.dataset.room!));
+    }
+    $('save-all').hidden = !shared.length || listed.every((k) => saved.has(k));
+    $<HTMLButtonElement>('copy').disabled = !toShare().length;
+  }
+
+  async function render() {
+    let index: SearchIndex;
+    try {
+      index = await loadIndex(base);
+    } catch (err) {
+      compare.innerHTML = `<section class="empty border"><header><h2>Could not load listings</h2><p>${esc(err)}</p></header></section>`;
+      return;
+    }
+    const { rooms, gone } = findRooms(index, keys);
+    listed = rooms.map((r) => r.key);
+    $('headline').textContent = shared.length ? 'Shared shortlist' : 'Shortlist';
+    $('subline').textContent = [
+      rooms.length ? plural(rooms.length, 'room') : '',
+      shared.length ? 'Someone shared these rooms with you. Your own list is unchanged.' : 'Saved in this browser only.',
+    ].filter(Boolean).join(' · ');
+    $('gone').hidden = !gone.length;
+    $('gone-text').textContent = `${plural(gone.length, 'room')} no longer listed.`;
+    $('forget').hidden = shared.length > 0;
+    $('tools').hidden = !rooms.length;
+    $('clear').hidden = shared.length > 0;
+    $('cost-note').hidden = !rooms.length;
+    if (rooms.length) compare.innerHTML = table(rooms, index, Number(staySel.value));
+    else {
+      compare.replaceChildren($<HTMLTemplateElement>('empty').content.cloneNode(true));
+      const undo = $('undo');
+      undo.hidden = !cleared.length;
+      undo.addEventListener('click', () => {
+        keys = cleared;
+        cleared = [];
+        setSavedRooms(keys);
+        render();
+      });
+    }
+    syncSaved(); // also dims removed rooms, through SAVED_CHANGED below
+  }
+
+  /** The address that opens these rooms anywhere. */
+  const shareUrl = () =>
+    location.origin + location.pathname + queryString(new URLSearchParams([...toShare().map((k) => ['room', k]), ['stay', staySel.value]]));
+
+  staySel.addEventListener('change', render);
+  $('copy').addEventListener('click', async () => {
+    const button = $('copy');
+    try {
+      await navigator.clipboard.writeText(shareUrl());
+      button.textContent = 'Link copied';
+      setTimeout(() => (button.textContent = 'Copy link'), 2000);
+    } catch {
+      // No clipboard access: show the link to copy by hand
+      $('link-field').hidden = false;
+      const link = $<HTMLInputElement>('link');
+      link.value = shareUrl();
+      link.select();
+    }
+  });
+  $('clear').addEventListener('click', () => {
+    cleared = savedRooms();
+    keys = [];
+    setSavedRooms([]);
+    render();
+  });
+  $('forget').addEventListener('click', async () => {
+    const { gone } = findRooms(await loadIndex(base), keys);
+    keys = keys.filter((k) => !gone.includes(k));
+    setSavedRooms(savedRooms().filter((k) => !gone.includes(k)));
+    render();
+  });
+  $('save-all').addEventListener('click', () => {
+    setSavedRooms([...savedRooms(), ...listed]);
+  });
+  // A heart was tapped here, or the list changed in another tab
+  document.addEventListener(SAVED_CHANGED, () => {
+    const added = shared.length ? [] : savedRooms().filter((k) => !keys.includes(k));
+    if (!added.length) return markRemoved();
+    keys = [...keys, ...added];
+    render();
+  });
+
+  render();
+</script>

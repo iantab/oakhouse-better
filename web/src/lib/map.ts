@@ -9,6 +9,7 @@ import { unitCost } from './cost';
 import { categoryLabel, hasLocation, OPERATORS, price, type Group } from './filter';
 import { esc, plural, yen } from './format';
 import { icon } from './icons';
+import { buildingUrl } from './listing';
 
 setWorkerUrl(workerUrl);
 
@@ -51,7 +52,7 @@ export function toGeoJSON(groups: Group[], base: string, stay: number | null = n
         from: prices.length ? Math.min(...prices) : null,
         total: cheapest && stay ? `${yen(cheapest.total)}${cheapest.partial ? '+' : ''} for ${plural(stay, 'month')}` : '',
         station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${p.st[0][1]} min walk` : ''}` : '',
-        href: `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/${stay ? `?stay=${stay}` : ''}`,
+        href: buildingUrl(base, p, stay),
         maps: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`,
       },
     });
