@@ -39,7 +39,6 @@ describe('similarNearby', () => {
       [{ c: 'FURNISHED APARTMENT', ...north(2) }, home],
       [{ c: 'HOTEL STAY', ...north(3) }, home],
       [{ c: 'SOCIAL RESIDENCE', ...north(4) }, home],
-      [{ ...north(4.5) }, { ...home, ic: 300000 }],
     );
     expect(ids(index)).toEqual([3, 5]);
   });

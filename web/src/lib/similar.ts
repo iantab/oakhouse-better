@@ -52,8 +52,7 @@ function listed(index: SearchIndex) {
       if (monthly == null || !building) continue;
       const type = typeOf(building.p, u);
       // The apartments in share houses and social residences are let furnished on flexible terms, like flexapt
-      const home = type === 'share' || type === 'social' ? 'flexapt' : type;
-      const kind = u.rc ?? (u.ic != null ? 'apartment' : home); // only standard leases state all upfront costs
+      const kind = u.rc ?? (type === 'share' || type === 'social' ? 'flexapt' : type);
       const room: Room = { kind, price: monthly, only: only(u), free: u.s === 's' ? (u.d ?? '') : null };
       building.all.push(room);
       if (u.s !== 'f' && (room.free ?? '') <= latest) building.open.push(room);
