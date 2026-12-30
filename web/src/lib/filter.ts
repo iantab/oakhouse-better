@@ -208,6 +208,9 @@ const amenities: Filter<number[]> = {
 
 export const price = (u: IndexUnit) => u.t ?? u.r;
 
+/** Whether the map can show a building (the scraper doesn't find coordinates for every address). */
+export const hasLocation = (p: IndexProperty): p is IndexProperty & { lat: number; lng: number } => p.lat != null && p.lng != null;
+
 /** Every filter group a room must pass, besides the location picks (see eachCandidate). */
 export const FILTERS: Filter<any>[] = [
   anyOf('op', (q) => q.ops, ({ p }) => p.o),
