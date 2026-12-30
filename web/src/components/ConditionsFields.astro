@@ -4,7 +4,7 @@
 // Each checkbox's [data-count] shows how many rooms it would give (showFacets() in lib/facets.ts).
 import { getData } from '../lib/data';
 import { STAYS } from '../lib/cost';
-import { OPERATORS, typeOf } from '../lib/filter';
+import { OPERATORS, RC_LABELS, STRUCT_LABELS, TYPE_LABELS, typeOf } from '../lib/filter';
 import { plural } from '../lib/format';
 import Chevron from './Chevron.astro';
 
@@ -16,6 +16,8 @@ const { amenities, index } = getData();
 /** Whether any listing is of a type we have no option for (a category the operator has just added). */
 const buildings = new Map(index.properties.map((p) => [p.id, p]));
 const hasOther = index.units.some((u) => typeOf(buildings.get(u.p)!, u) === 'other');
+const types = Object.entries(TYPE_LABELS).filter(([value]) => value !== 'other' || hasOther);
+const LEASES: Record<string, string> = { flexapt: 'flexible lease', apartment: 'standard lease', house: 'standard lease' };
 // Shown next to the price instead of in the Contract group (they're cost questions).
 const COST_KEYS = ['no_key_money', 'no_deposit'];
 const costToggles = COST_KEYS.map((key) => amenities.items.find((a) => a.key === key)).filter((a) => a != null);
@@ -89,32 +91,30 @@ const ages = [5, 10, 15, 20, 25, 30];
   <fieldset class="fieldset">
     <legend>Type</legend>
     <div class="checks">
-      <label class="label"><input class="input" type="checkbox" name="type" value="share" /> Share house <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="type" value="social" /> Social residence <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="type" value="flexapt" /> <span>Furnished apartment <span class="text-muted-foreground">(flexible lease)</span> <span class="count" data-count></span></span></label>
-      <label class="label"><input class="input" type="checkbox" name="type" value="apartment" /> <span>Apartment <span class="text-muted-foreground">(standard lease)</span> <span class="count" data-count></span></span></label>
-      <label class="label"><input class="input" type="checkbox" name="type" value="house" /> <span>Detached house <span class="text-muted-foreground">(standard lease)</span> <span class="count" data-count></span></span></label>
-      <label class="label"><input class="input" type="checkbox" name="type" value="hotel" /> Hotel stay <span class="count" data-count></span></label>
-      {hasOther && <label class="label"><input class="input" type="checkbox" name="type" value="other" /> Other <span class="count" data-count></span></label>}
+      {types.map(([value, label]) => (
+        <label class="label">
+          <input class="input" type="checkbox" name="type" value={value} />
+          <span>{label} {LEASES[value] && <span class="text-muted-foreground">({LEASES[value]})</span>} <span class="count" data-count></span></span>
+        </label>
+      ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
     <legend>Share-house room</legend>
     <div class="checks">
-      <label class="label"><input class="input" type="checkbox" name="rc" value="private" /> Private room <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="rc" value="semi" /> Semi-private <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="rc" value="dorm" /> Dormitory <span class="count" data-count></span></label>
+      {Object.entries(RC_LABELS).map(([value, label]) => (
+        <label class="label"><input class="input" type="checkbox" name="rc" value={value} /> {label} <span class="count" data-count></span></label>
+      ))}
     </div>
   </fieldset>
 
   <fieldset class="fieldset">
     <legend>Building structure</legend>
     <div class="checks">
-      <label class="label"><input class="input" type="checkbox" name="struct" value="wood" /> Wood <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="struct" value="steel" /> Steel frame <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="struct" value="rc" /> Concrete (RC/SRC) <span class="count" data-count></span></label>
-      <label class="label"><input class="input" type="checkbox" name="struct" value="none" /> Not stated <span class="count" data-count></span></label>
+      {Object.entries(STRUCT_LABELS).map(([value, label]) => (
+        <label class="label"><input class="input" type="checkbox" name="struct" value={value} /> {label} <span class="count" data-count></span></label>
+      ))}
     </div>
   </fieldset>
 

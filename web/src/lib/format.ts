@@ -21,3 +21,6 @@ export const dropLabel = (before: number) => `↓ was ${yen(before)}`;
 
 /** "3F", "B1F" for a basement, or an em dash when the floor isn't known. */
 export const floorLabel = (floor: number | null | undefined) => (floor ? (floor < 0 ? `B${-floor}F` : `${floor}F`) : '—');
+
+/** "29 Dec" in Japan, for a full time stamp. */
+export const showDate = (time: string) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Tokyo' });

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import NameSearch from '../components/NameSearch.astro';
+import SavedSearches from '../components/SavedSearches.astro';
 import { getData } from '../lib/data';
 import { num } from '../lib/format';
 
@@ -17,6 +18,8 @@ const { meta, areas } = getData();
     </p>
     <NameSearch />
   </section>
+
+  <SavedSearches />
 
   <div class="mt-8 grid gap-4 md:grid-cols-3">
     <a class="card tile" href={`${base}search/area/`}>

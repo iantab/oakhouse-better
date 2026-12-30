@@ -57,7 +57,7 @@ const base = import.meta.env.BASE_URL;
 <script>
   import { bestOf, byWalk, findRooms, type ComparedRoom } from '../lib/compare';
   import { costHtml, STAYS, unitCost } from '../lib/cost';
-  import { categoryLabel, loadIndex, OPERATORS, price } from '../lib/filter';
+  import { categoryLabel, isNew, loadIndex, OPERATORS, price } from '../lib/filter';
   import { queryString } from '../lib/form';
   import { esc, floorLabel, plural, roomName, yen } from '../lib/format';
   import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
@@ -100,7 +100,7 @@ const base = import.meta.env.BASE_URL;
         </th>`)
         .join('')}</tr></thead>
       <tbody>
-        ${row('Status', ({ u }) => statusHtml(u, index.updated) + genderHtml(u, index))}
+        ${row('Status', ({ u }) => statusHtml(u, isNew(u.fs, index.updated)) + genderHtml(u, index))}
         ${row('Monthly', ({ u }) => monthlyHtml(u), bestOf(rooms.map(({ u }) => price(u)), 'low'))}
         ${row(plural(months, 'month'), (_, i) => costHtml(costs[i]), bestOf(costs.map((c) => (c?.partial ? null : c?.total)), 'low'))}
         ${row('Contract fee', ({ u }) => (u.fe != null ? yen(u.fe) : u.ic != null ? `${yen(u.ic)}<div class="text-xs text-muted-foreground">all upfront costs, first month included</div>` : 'Not stated'))}
