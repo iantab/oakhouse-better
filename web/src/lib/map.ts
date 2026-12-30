@@ -165,7 +165,9 @@ export interface BuildingMap {
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
 export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
-  let fitted = false;
+  // The map keeps its position in the address (#zoom/lat/lng). Opened with one, it stays there instead of showing
+  // every match.
+  let fitted = /^#[\d.]+(\/-?[\d.]+){2}/.test(location.hash);
   let ready = false;
   let popup: Popup | null = null;
   const map = new MapLibre({
@@ -173,6 +175,7 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
     style: STYLES[theme()],
     center: [137.5, 36.2], // all of Japan until the data arrives
     zoom: 4.3,
+    hash: true,
     attributionControl: { compact: true },
     fadeDuration: 0,
     locale: {

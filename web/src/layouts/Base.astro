@@ -144,10 +144,10 @@ const operatorLink = (o: Operator) => `<a class="link" href="${operatorUrl(OPERA
   import { setupShortlist } from '../lib/shortlist';
   setupShortlist();
 
-  // The other language keeps the current search, which can change after the page has loaded
+  // The other language keeps the current search and map position, which can change after the page has loaded
   const language = document.querySelector<HTMLAnchorElement>('[data-language]');
   for (const event of ['pointerdown', 'focus', 'click']) {
-    language?.addEventListener(event, () => (language.search = location.search));
+    language?.addEventListener(event, () => (language.href = language.pathname + location.search + location.hash));
   }
 
   // Header light/dark toggle: flips the effective theme and remembers it.
