@@ -19,7 +19,7 @@ def scrape(tmp_path, monkeypatch):
     monkeypatch.setattr(history, "FILE", tmp_path / "history.json")
 
     def run(day, rooms, operator="oakhouse", operators=("oakhouse", "xross")):
-        prop = {"id": 9, "operator": operator, "rooms": [
+        prop = {"id": 9, "operator": operator, "kind": "house", "rooms": [
             {"id": rid, "status": status, "monthly_total": price} for rid, (status, price) in rooms.items()]}
         history.FILE.write_text(json.dumps(history.update([prop], list(operators), stamp(day))))
         return {r["id"]: (r["free_since"], r["price_before"]) for r in prop["rooms"]}
@@ -90,6 +90,40 @@ def test_an_operator_that_was_not_scraped_is_left_alone(scrape):
     scrape(0, {"90": ("available", 60000)}, operator="xross")
     scrape(1, {"1": ("available", 50000)}, operators=["oakhouse"])
     assert saved()["rooms"]["x/90"] == {"free": "", "price": 60000}
+
+
+@pytest.fixture
+def group(tmp_path, monkeypatch):
+    """Run one daily scrape of Xross apartment buildings, each given as its units' listing ids. Returns the buildings' ids."""
+    monkeypatch.setattr(history, "FILE", tmp_path / "history.json")
+
+    def run(day, *buildings):
+        props = [{"id": units[0], "operator": "xross", "kind": "apartment", "rooms": [
+            {"id": f"room{u}", "listing": u, "status": "full", "monthly_total": 1} for u in units]} for units in buildings]
+        history.FILE.write_text(json.dumps(history.update(props, ["xross"], stamp(day))))
+        return [p["id"] for p in props]
+
+    return run
+
+
+def test_a_building_keeps_its_id_when_its_first_unit_is_delisted(group):
+    assert group(0, [1, 2, 3], [4, 5]) == [1, 4]
+    assert group(1, [2, 3], [4, 5]) == [1, 4]
+    assert group(2, [3, 6], [5]) == [1, 4]
+    assert group(3, [6], [5]) == [1, 4]  # none of the first units left
+    assert group(4, [1, 6], [5]) == [1, 4]
+
+
+def test_building_ids_stay_unique_when_buildings_are_regrouped(group):
+    assert group(0, [1, 2, 3, 4]) == [1]
+    assert group(1, [2, 3], [1], [4]) == [2, 1, 4]  # split up: the building with unit 1 stays building 1
+    assert group(2, [2], [3], [4]) == [2, 3, 4]
+    assert group(3, [2, 3, 4]) == [2]  # and merged again
+
+
+def test_a_split_building_whose_first_unit_is_gone(group):
+    assert group(0, [1, 2, 3]) == [1]
+    assert group(1, [2], [3]) == [1, 3]
 
 
 @pytest.mark.parametrize("status, kept", [(200, {"started": "x"}), (404, None)])

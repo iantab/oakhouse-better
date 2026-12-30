@@ -116,3 +116,9 @@ def test_apartment_units_are_grouped_by_building():
                                       unit(3, "AP24 Sunset 201 (Ueno)", "201")])
     assert [(p["name"], [r["id"] for r in p["rooms"]]) for p in grouped] == [("Sunrise (Ueno)", ["1", "2"]), ("Sunset (Ueno)", ["3"])]
     assert [am.floor_number(r) for r in grouped[0]["rooms"]] == [1, 3]
+    assert (grouped[0]["id"], [r["listing"] for r in grouped[0]["rooms"]]) == (100001, [100001, 100002])
+
+
+def test_room_without_an_id_gets_one_that_no_other_listing_has():
+    first = parse(rooms=ROOMS.replace('id="room-90"', ""))["rooms"][0]
+    assert first["id"] == f"12-0-{first['number']}"
