@@ -75,6 +75,7 @@
   "lines.text": "Tick a whole line or open it to choose stations. Only stations with a listing within a 20-minute walk are shown; numbers are rooms nearby.",
   "lines.filter": "Filter lines",
   "lines.filterExample": "e.g. Yamanote, Chuo, Tokyu",
+  "lines.open": "Stations on {line}",
   "lines.otherLines": "Stations on other lines",
   "lines.none": "Nothing selected",
   "common.other": "Other",

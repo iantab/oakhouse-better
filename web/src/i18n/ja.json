@@ -75,6 +75,7 @@
   "lines.text": "路線をまとめて選ぶか、開いて駅を選んでください。徒歩20分以内に物件がある駅だけを表示しています。数字は周辺の部屋数です。",
   "lines.filter": "路線を絞り込む",
   "lines.filterExample": "例：山手、中央、東急",
+  "lines.open": "{line}の駅",
   "lines.otherLines": "その他の路線の駅",
   "lines.none": "未選択",
   "common.other": "その他",

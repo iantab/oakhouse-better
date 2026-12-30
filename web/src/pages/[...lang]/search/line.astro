@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import Breadcrumb from '../../../components/Breadcrumb.astro';
 import Chevron from '../../../components/Chevron.astro';
+import LineName from '../../../components/LineName.astro';
 import { getData, linesWithListings } from '../../../lib/data';
 import { num } from '../../../lib/format';
 import { bothLanguages, translator } from '../../../lib/i18n';
@@ -46,40 +47,46 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
         operators.map(([operator, opLines]) => (
           <section class="operator">
             <h2 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{operator}</h2>
-            <div class="accordion">
-              {opLines.map((line) => (
-                <details data-name={[line.name, line.name_ja, english.get(line.id!), line.ref].filter(Boolean).join(' ').toLowerCase()}>
-                  <summary>
-                    {line.id ? (
-                      <label class="label">
-                        <span class="line-swatch" style={line.colour ? `background:${line.colour}` : undefined} />
-                        <input class="input" type="checkbox" name="line" value={line.id} />
-                        <span class="leading-snug">
-                          {line.name}{' '}
-                          {line.ref && <span class="badge me-1.5" data-variant="outline">{line.ref}</span>}
-                          <span class="count ms-1 whitespace-nowrap">{t.count(line.stations.length, 'station')}</span>
-                        </span>
-                      </label>
-                    ) : (
-                      <span class="label">
-                        <span class="leading-snug">
-                          {line.name} <span class="count ms-1 whitespace-nowrap">{t.count(line.stations.length, 'station')}</span>
-                        </span>
-                      </span>
-                    )}
-                    <Chevron />
-                  </summary>
-                  <section class="ps-6">
-                    <div class="checks">
-                      {line.stations.map((s) => (
-                        <label class="label font-normal">
-                          <input class="input" type="checkbox" name="st" value={s.ids.join('.')} data-line={line.id} />
-                          {s.name} <span class="count">{num(s.units)}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </section>
-                </details>
+            {/* As in the area picker, a line's box lies on top of the row that opens its stations. The row holds
+                an invisible copy of the box's label, so that it is as high when a long name wraps. */}
+            <div class="accordion box-rows">
+              {opLines.map((line, i) => (
+                <>
+                  {line.id && (
+                    <label class="label" style={`grid-row: ${i + 1}`}>
+                      <span class="line-swatch" style={line.colour ? `background:${line.colour}` : undefined} />
+                      <input class="input" type="checkbox" name="line" value={line.id} />
+                      <LineName line={line} />
+                    </label>
+                  )}
+                  <details style={`grid-row: ${i + 1}`} data-name={[line.name, line.name_ja, english.get(line.id!), line.ref].filter(Boolean).join(' ').toLowerCase()}>
+                    <summary>
+                      {line.id ? (
+                        <>
+                          <span class="sr-only">{t('lines.open', { line: line.name })}</span>
+                          <span class="label invisible" aria-hidden="true">
+                            <span class="line-swatch" />
+                            <span class="size-5 shrink-0" />
+                            <LineName line={line} />
+                          </span>
+                        </>
+                      ) : (
+                        <span class="label"><LineName line={line} /></span>
+                      )}
+                      <Chevron />
+                    </summary>
+                    <section class="ps-6">
+                      <div class="checks">
+                        {line.stations.map((s) => (
+                          <label class="label font-normal">
+                            <input class="input" type="checkbox" name="st" value={s.ids.join('.')} data-line={line.id} />
+                            {s.name} <span class="count">{num(s.units)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </section>
+                  </details>
+                </>
               ))}
             </div>
           </section>
@@ -166,6 +173,8 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
     const q = filter.value.trim().toLowerCase();
     form.querySelectorAll<HTMLDetailsElement>('.accordion > details').forEach((d) => {
       d.hidden = !!q && !(d.dataset.name ?? '').includes(q);
+      const label = d.previousElementSibling;
+      if (label instanceof HTMLLabelElement) label.hidden = d.hidden;
     });
     form.querySelectorAll<HTMLElement>('section.operator').forEach((sec) => {
       sec.hidden = ![...sec.querySelectorAll<HTMLDetailsElement>('.accordion > details')].some((d) => !d.hidden);

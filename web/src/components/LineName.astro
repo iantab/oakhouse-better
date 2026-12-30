@@ -1,0 +1,17 @@
+---
+// A train line's name, code and number of stations, wrapping as one text on small screens.
+import type { linesWithListings } from '../lib/data';
+import { translator } from '../lib/i18n';
+
+interface Props {
+  line: ReturnType<typeof linesWithListings>[number];
+}
+const { line } = Astro.props;
+const t = translator(Astro.params.lang);
+---
+
+<span class="leading-snug">
+  {line.name}{' '}
+  {line.ref && <span class="badge me-1.5" data-variant="outline">{line.ref}</span>}
+  <span class="count ms-1 whitespace-nowrap">{t.count(line.stations.length, 'station')}</span>
+</span>
