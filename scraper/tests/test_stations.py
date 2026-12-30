@@ -9,6 +9,8 @@ import stations
     ({"name": "寺務所", "monorail": "yes", "station": "funicular"}, False),  # a temple's slope car
     ({"name": "志茂田", "access": "private", "usage": "training"}, False),  # in a training centre
     ({"name": "川崎貨物"}, False),
+    ({"name": "トロッコ嵐山", "train": "yes"}, False),
+    ({"name": "山頂駅", "monorail": "yes"}, False),
     ({"name": "東京ターミナル", "operator": "日本貨物鉄道"}, False),
 ])
 def test_places_nobody_commutes_from(tags, public):
@@ -26,7 +28,7 @@ def named(*parts):
 
 @pytest.mark.parametrize("spellings, name", [
     (["Kichijōji", "Kichijoji"], "Kichijoji"),
-    (["Shin-Ōsaka", "Shin-Osaka", "Shin-Ōsaka"], "Shin-Osaka"),  # no accents, even when that's less common
+    (["Shin-Ōsaka", "Shin-Osaka", "Shin-Ōsaka"], "Shin-Osaka"),  # names have no accents
     (["Minami-senju", "Minami-Senju", "Minami-Senju"], "Minami-Senju"),
     (["Kamiooka", "Kami-Ooka"], "Kami-Ooka"),
     (["Tenjinbashisuji-rokuchome", "Tenjinbashisuji 6-chome"], "Tenjinbashisuji 6-chome"),
@@ -36,9 +38,10 @@ def test_parts_of_a_station_get_one_name(spellings, name):
 
 
 def test_other_stations_keep_their_names():
-    assert named(("Kujō", "九条", 0), ("Kujo", "九条", 40_000)) == ["Kujō", "Kujo"]  # in Kyoto and in Osaka
+    assert named(("Kujō", "九条", 0), ("Kujo", "九条", 40_000)) == ["Kujo", "Kujo"]  # in Kyoto and in Osaka
+    assert named(("Kencho-mae", "県庁前", 0), ("Kenchomae", "県庁前", 40_000)) == ["Kencho-mae", "Kenchomae"]
     assert named(("Sai", "西院", 0), ("Saiin", "西院", 170)) == ["Sai", "Saiin"]  # each operator's own name
-    assert named(("Oji", "王子", 0), ("Ōji", "王寺", 300)) == ["Oji", "Ōji"]
+    assert named(("Oji", "王子", 0), ("O-ji", "王寺", 300)) == ["Oji", "O-ji"]
 
 
 def test_missing_english_name():

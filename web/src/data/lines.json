@@ -2,45 +2,18 @@
   {
     "id": "aonami-line",
     "name": "Aonami Line",
-    "name_ja": "名古屋臨海高速鉄道 名古屋 - 金城ふ頭",
+    "name_ja": "あおなみ線",
     "ref": "AN",
     "operator": "Nagoya Rinkai Rapid Transit",
     "colour": "#00008B",
     "type": "train"
   },
   {
-    "id": "arima-line",
-    "name": "Arima Line",
-    "name_ja": "有馬線",
-    "ref": null,
-    "operator": "神戸電鉄",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "asukayama-park-monorail",
-    "name": "Asukayama Park Monorail",
-    "name_ja": "飛鳥山公園モノレール",
-    "ref": null,
-    "operator": null,
-    "colour": null,
-    "type": "monorail"
-  },
-  {
-    "id": "blue-line",
-    "name": "Blue Line",
-    "name_ja": "横浜市営地下鉄ブルーライン",
-    "ref": "B",
-    "operator": "横浜市交通局",
-    "colour": "#005ba5",
-    "type": "subway"
-  },
-  {
     "id": "chiba-urban-monorail-line-1",
     "name": "Chiba Urban Monorail Line 1",
     "name_ja": "千葉都市モノレール1号線",
-    "ref": "1号線",
-    "operator": "Chiba Urban Monorail Co Ltd",
+    "ref": null,
+    "operator": "Chiba Urban Monorail",
     "colour": "#23AC38",
     "type": "monorail"
   },
@@ -48,35 +21,17 @@
     "id": "chiba-urban-monorail-line-2",
     "name": "Chiba Urban Monorail Line 2",
     "name_ja": "千葉都市モノレール2号線",
-    "ref": "2号線",
-    "operator": "Chiba Urban Monorail Co Ltd",
+    "ref": null,
+    "operator": "Chiba Urban Monorail",
     "colour": "#EA5413",
     "type": "monorail"
-  },
-  {
-    "id": "chiyoda-joban-lines-through-service",
-    "name": "Chiyoda-Joban Lines Through-service",
-    "name_ja": "千代田線・常磐緩行線 直通運転",
-    "ref": "C;JL",
-    "operator": "Tokyo Metro;East Japan Railway Company",
-    "colour": "#00A650",
-    "type": "train"
-  },
-  {
-    "id": "chuo-sobu-line",
-    "name": "Chūō-Sōbu Line",
-    "name_ja": "中央・総武緩行線",
-    "ref": "JB",
-    "operator": "East Japan Railway Company",
-    "colour": null,
-    "type": "train"
   },
   {
     "id": "disney-resort-line",
     "name": "Disney Resort Line",
     "name_ja": "ディズニーリゾートライン",
     "ref": "DL",
-    "operator": "舞浜リゾートライン",
+    "operator": "Maihama Resort Line",
     "colour": "white",
     "type": "monorail"
   },
@@ -94,7 +49,7 @@
     "name": "Enoshima Electric Railway",
     "name_ja": "江ノ島電鉄",
     "ref": "EN",
-    "operator": "江ノ島電鉄株式会社",
+    "operator": "Enoshima Electric Railway",
     "colour": "darkgreen",
     "type": "light_rail"
   },
@@ -103,16 +58,16 @@
     "name": "Fukuoka City Subway Hakozaki Line",
     "name_ja": "福岡市地下鉄箱崎線",
     "ref": "H",
-    "operator": "Fukuoka City Transportation Bureau",
+    "operator": "Fukuoka City Subway",
     "colour": "#0077CC",
     "type": "subway"
   },
   {
     "id": "fukuoka-city-subway-kuko-line",
-    "name": "Fukuoka City Subway Kūkō Line",
+    "name": "Fukuoka City Subway Kuko Line",
     "name_ja": "福岡市地下鉄空港線",
     "ref": "K",
-    "operator": "Fukuoka City Transportation Bureau",
+    "operator": "Fukuoka City Subway",
     "colour": "#FF4500",
     "type": "subway"
   },
@@ -121,17 +76,8 @@
     "name": "Fukuoka City Subway Nanakuma Line",
     "name_ja": "福岡市地下鉄七隈線",
     "ref": "N",
-    "operator": "Fukuoka City Transportation Bureau",
+    "operator": "Fukuoka City Subway",
     "colour": "#008000",
-    "type": "subway"
-  },
-  {
-    "id": "green-line",
-    "name": "Green Line",
-    "name_ja": "横浜市営地下鉄グリーンライン",
-    "ref": "G",
-    "operator": "横浜市交通局",
-    "colour": "#048D58",
     "type": "subway"
   },
   {
@@ -139,9 +85,36 @@
     "name": "Hankai Tramway Hankai Line",
     "name_ja": "阪堺電気軌道阪堺線",
     "ref": "HN",
-    "operator": "阪堺電車",
+    "operator": "Hankai Tramway",
     "colour": null,
     "type": "tram"
+  },
+  {
+    "id": "hankyu-arashiyama-line",
+    "name": "Hankyu Arashiyama Line",
+    "name_ja": "阪急嵐山線",
+    "ref": "HK",
+    "operator": "Hankyu Railway",
+    "colour": "#31b781",
+    "type": "train"
+  },
+  {
+    "id": "hankyu-imazu-line",
+    "name": "Hankyu Imazu Line",
+    "name_ja": "阪急今津線",
+    "ref": "HK",
+    "operator": "Hankyu Railway",
+    "colour": "#007ac4",
+    "type": "train"
+  },
+  {
+    "id": "hankyu-itami-line",
+    "name": "Hankyu Itami Line",
+    "name_ja": "阪急伊丹線",
+    "ref": "HK",
+    "operator": "Hankyu Railway",
+    "colour": "#007ac4",
+    "type": "train"
   },
   {
     "id": "hankyu-kobe-main-line",
@@ -150,6 +123,15 @@
     "ref": "HK",
     "operator": "Hankyu Railway",
     "colour": "#0d6fb8",
+    "type": "train"
+  },
+  {
+    "id": "hankyu-koyo-line",
+    "name": "Hankyu Koyo Line",
+    "name_ja": "阪急甲陽線",
+    "ref": "HK",
+    "operator": "Hankyu Railway",
+    "colour": "#007ac4",
     "type": "train"
   },
   {
@@ -162,15 +144,6 @@
     "type": "train"
   },
   {
-    "id": "hankyu-kyoto-main-senri-lines",
-    "name": "Hankyu Kyoto Main-Senri Lines",
-    "name_ja": "阪急京都本線・千里線",
-    "ref": "HK",
-    "operator": "Hankyu Railway",
-    "colour": "#21ab36",
-    "type": "train"
-  },
-  {
     "id": "hankyu-senri-line",
     "name": "Hankyu Senri Line",
     "name_ja": "阪急千里線",
@@ -180,63 +153,9 @@
     "type": "train"
   },
   {
-    "id": "hankyu-arashiyama-line",
-    "name": "Hankyū Arashiyama Line",
-    "name_ja": "阪急電鉄嵐山線",
-    "ref": "HK",
-    "operator": "Hankyu Railway",
-    "colour": "#31b781",
-    "type": "train"
-  },
-  {
-    "id": "hankyu-imazu-line",
-    "name": "Hankyū Imazu Line",
-    "name_ja": "阪急電鉄今津線",
-    "ref": "HK",
-    "operator": "Hankyu Railway",
-    "colour": "#007ac4",
-    "type": "train"
-  },
-  {
-    "id": "hankyu-itami-line",
-    "name": "Hankyū Itami Line",
-    "name_ja": "阪急電鉄伊丹線",
-    "ref": "HK",
-    "operator": "Hankyu Railway",
-    "colour": "#007ac4",
-    "type": "train"
-  },
-  {
-    "id": "hankyu-kobe-main-line-hankyu-railway",
-    "name": "Hankyū Kobe Main Line",
-    "name_ja": "阪急電鉄神戸本線",
-    "ref": null,
-    "operator": "Hankyu Railway",
-    "colour": "#0000FF",
-    "type": "train"
-  },
-  {
-    "id": "hankyu-kyoto-main-line-hankyu-railway",
-    "name": "Hankyū Kyoto Main Line",
-    "name_ja": "阪急電鉄京都本線",
-    "ref": null,
-    "operator": "Hankyu Railway",
-    "colour": "#32CD32",
-    "type": "train"
-  },
-  {
-    "id": "hankyu-koyo-line",
-    "name": "Hankyū Kōyō Line",
-    "name_ja": "阪急甲陽線",
-    "ref": "HK",
-    "operator": "Hankyu Railway",
-    "colour": "#007ac4",
-    "type": "train"
-  },
-  {
     "id": "hankyu-takarazuka-main-line",
-    "name": "Hankyū Takarazuka Main Line",
-    "name_ja": "阪急電鉄宝塚本線",
+    "name": "Hankyu Takarazuka Main Line",
+    "name_ja": "阪急宝塚本線",
     "ref": "HK",
     "operator": "Hankyu Railway",
     "colour": "#f26627",
@@ -245,7 +164,7 @@
   {
     "id": "hanshin-kobe-kosoku-line",
     "name": "Hanshin Kobe Kosoku Line",
-    "name_ja": "阪神電気鉄道神戸高速線 普通",
+    "name_ja": "阪神神戸高速線",
     "ref": "HS",
     "operator": "Hanshin Electric Railway",
     "colour": "#0000FF",
@@ -254,63 +173,45 @@
   {
     "id": "hanshin-main-line",
     "name": "Hanshin Main Line",
-    "name_ja": "阪神電気鉄道本線 普通",
+    "name_ja": "阪神本線",
     "ref": "HS",
-    "operator": "Hanshin Railway",
+    "operator": "Hanshin Electric Railway",
     "colour": "orangered",
     "type": "train"
   },
   {
     "id": "hanshin-mukogawa-line",
     "name": "Hanshin Mukogawa Line",
-    "name_ja": "阪神電気鉄道武庫川線 普通",
+    "name_ja": "阪神武庫川線",
     "ref": "HS",
-    "operator": "Hanshin Railway",
+    "operator": "Hanshin Electric Railway",
     "colour": "orangered",
     "type": "train"
   },
   {
-    "id": "hanshin-railway-hanshin-namba-line",
-    "name": "Hanshin Railway Hanshin Namba Line",
-    "name_ja": "阪神電気鉄道阪神なんば線",
+    "id": "hanshin-namba-line",
+    "name": "Hanshin Namba Line",
+    "name_ja": "阪神なんば線",
     "ref": "HS",
-    "operator": "Hanshin Railway",
+    "operator": "Hanshin Electric Railway",
     "colour": "orangered",
     "type": "train"
-  },
-  {
-    "id": "higashiyama-line",
-    "name": "Higashiyama Line",
-    "name_ja": "名古屋市営1号線東山線",
-    "ref": "H",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#FFB700",
-    "type": "subway"
   },
   {
     "id": "hokuso-line",
-    "name": "Hokusō Line",
+    "name": "Hokuso Line",
     "name_ja": "北総線",
     "ref": "HS",
-    "operator": null,
+    "operator": "Hokuso Railway",
     "colour": "#00BFFF",
     "type": "train"
-  },
-  {
-    "id": "ina-line-by-new-shuttle",
-    "name": "Ina Line by New Shuttle",
-    "name_ja": "埼玉新都市交通伊奈線",
-    "ref": "NS",
-    "operator": "Saitama New Urban Transit Co., Ltd.",
-    "colour": "#10A899",
-    "type": "light_rail"
   },
   {
     "id": "jr-bantan-line",
     "name": "JR Bantan Line",
     "name_ja": "JR播但線",
     "ref": "J",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#a52f5d",
     "type": "train"
   },
@@ -319,44 +220,35 @@
     "name": "JR Biwako Line",
     "name_ja": "JR琵琶湖線",
     "ref": "A",
-    "operator": null,
+    "operator": "JR West",
     "colour": "#007AC2",
     "type": "train"
   },
   {
-    "id": "jr-central-chuo-suburban-line",
-    "name": "JR Central Chuo Suburban Line",
+    "id": "jr-chuo-main-line",
+    "name": "JR Chuo Main Line",
+    "name_ja": "JR中央線",
+    "ref": "JC",
+    "operator": "JR East",
+    "colour": null,
+    "type": "train"
+  },
+  {
+    "id": "jr-chuo-main-line-jr-central",
+    "name": "JR Chuo Main Line",
     "name_ja": "JR中央西線",
     "ref": "JC",
-    "operator": "Central Japan Railway Company",
+    "operator": "JR Central",
     "colour": "#307097",
     "type": "train"
   },
   {
-    "id": "jr-central-main-line",
-    "name": "JR Central Main Line",
-    "name_ja": "JR東海道本線",
-    "ref": "CA",
-    "operator": "JR Central",
-    "colour": "#F47921",
-    "type": "train"
-  },
-  {
-    "id": "jr-chuo-jc-section-line",
-    "name": "JR Chuo JC Section Line",
-    "name_ja": "JR中央線JC",
-    "ref": "JC",
-    "operator": "East Japan Railway Company",
-    "colour": "#F15620",
-    "type": "train"
-  },
-  {
-    "id": "jr-chuo-rapid-line-1957502",
+    "id": "jr-chuo-rapid-line",
     "name": "JR Chuo Rapid Line",
     "name_ja": "JR中央線快速",
-    "ref": "JR中央線快速 (JR Chuo Rapid Line)",
-    "operator": null,
-    "colour": "#f49824",
+    "ref": "JC",
+    "operator": "JR East",
+    "colour": "#F15620",
     "type": "train"
   },
   {
@@ -364,53 +256,17 @@
     "name": "JR Chuo-Sobu Line",
     "name_ja": "JR中央・総武緩行線",
     "ref": "JB",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#FFD700",
     "type": "train"
   },
   {
-    "id": "jr-chuo-main-line-jr-central",
-    "name": "JR Chūō Main Line (JR Central)",
-    "name_ja": "JR中央線",
-    "ref": "JC",
-    "operator": "Central Japan Railway Company",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "jr-chuo-main-line-jr-east",
-    "name": "JR Chūō Main Line (JR East)",
-    "name_ja": "JR中央線",
-    "ref": "JC",
-    "operator": "East Japan Railway Company",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "jr-chuo-rapid-line",
-    "name": "JR Chūō Rapid Line",
-    "name_ja": "JR中央線快速",
-    "ref": "JC",
-    "operator": "East Japan Railway Company",
-    "colour": "#F15620",
-    "type": "train"
-  },
-  {
     "id": "jr-east-tokaido-line",
-    "name": "JR East Tōkaidō Line",
+    "name": "JR East Tokaido Line",
     "name_ja": "JR東海道本線",
     "ref": "JT",
-    "operator": null,
+    "operator": "JR East",
     "colour": "#FFA500",
-    "type": "train"
-  },
-  {
-    "id": "jr-fukuchiyama-line",
-    "name": "JR Fukuchiyama Line",
-    "name_ja": "JR宝塚線・福知山線",
-    "ref": "G",
-    "operator": "West Japan Railway Company",
-    "colour": "#ff6600",
     "type": "train"
   },
   {
@@ -418,16 +274,25 @@
     "name": "JR Fukuhoku Yutaka Line",
     "name_ja": "JR福北ゆたか線",
     "ref": "JC",
-    "operator": "Kyushu Railway Company",
+    "operator": "JR Kyushu",
     "colour": "#faaf18",
+    "type": "train"
+  },
+  {
+    "id": "jr-hachiko-line",
+    "name": "JR Hachiko Line",
+    "name_ja": "JR八高線",
+    "ref": null,
+    "operator": "JR East",
+    "colour": "#A8A39D",
     "type": "train"
   },
   {
     "id": "jr-hanwa-line",
     "name": "JR Hanwa Line",
-    "name_ja": "JR阪和線 普通",
+    "name_ja": "JR阪和線",
     "ref": "R",
-    "operator": "西日本旅客鉄道",
+    "operator": "JR West",
     "colour": "#F79C1F",
     "type": "train"
   },
@@ -436,7 +301,7 @@
     "name": "JR Itsukaichi Line",
     "name_ja": "JR五日市線",
     "ref": "JC",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#FE642E",
     "type": "train"
   },
@@ -445,16 +310,25 @@
     "name": "JR Joban Line",
     "name_ja": "JR常磐線",
     "ref": null,
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#0000FF",
+    "type": "train"
+  },
+  {
+    "id": "jr-joban-rapid-line",
+    "name": "JR Joban Rapid Line",
+    "name_ja": "常磐快速線",
+    "ref": null,
+    "operator": "JR East",
+    "colour": null,
     "type": "train"
   },
   {
     "id": "jr-kagoshima-line",
     "name": "JR Kagoshima Line",
-    "name_ja": "JR鹿児島本線 普通",
-    "ref": null,
-    "operator": "九州旅客鉄道",
+    "name_ja": "JR鹿児島本線",
+    "ref": "JA",
+    "operator": "JR Kyushu",
     "colour": "#ee3d49",
     "type": "train"
   },
@@ -463,8 +337,17 @@
     "name": "JR Katamachi Line",
     "name_ja": "JR片町線",
     "ref": "H",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#EE3689",
+    "type": "train"
+  },
+  {
+    "id": "jr-kawagoe-line",
+    "name": "JR Kawagoe Line",
+    "name_ja": "川越線",
+    "ref": "K",
+    "operator": "JR East",
+    "colour": "#00B48D",
     "type": "train"
   },
   {
@@ -472,7 +355,7 @@
     "name": "JR Keihin-Tohoku-Negishi Line",
     "name_ja": "JR京浜東北線・根岸線",
     "ref": "JK",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#00BFFF",
     "type": "train"
   },
@@ -481,16 +364,16 @@
     "name": "JR Keiyo Line",
     "name_ja": "JR京葉線",
     "ref": "JE",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#DC143C",
     "type": "train"
   },
   {
     "id": "jr-kobe-line",
     "name": "JR Kobe Line",
-    "name_ja": "JR神戸線 普通",
+    "name_ja": "JR神戸線",
     "ref": "A",
-    "operator": null,
+    "operator": "JR West",
     "colour": "#007AC2",
     "type": "train"
   },
@@ -499,7 +382,7 @@
     "name": "JR Kosei Line",
     "name_ja": "JR湖西線",
     "ref": "B",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#00BFFF",
     "type": "train"
   },
@@ -508,7 +391,7 @@
     "name": "JR Kyoto Line",
     "name_ja": "JR京都線",
     "ref": "A",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#007AC2",
     "type": "train"
   },
@@ -517,7 +400,7 @@
     "name": "JR Musashino Line",
     "name_ja": "JR武蔵野線",
     "ref": "JM",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#FF4500",
     "type": "train"
   },
@@ -526,7 +409,7 @@
     "name": "JR Nagasaki Main Line",
     "name_ja": "JR長崎本線",
     "ref": "JA",
-    "operator": "Kyushu Railway Company",
+    "operator": "JR Kyushu",
     "colour": null,
     "type": "train"
   },
@@ -544,7 +427,7 @@
     "name": "JR Nambu Line Hamakawasaki Branch",
     "name_ja": "南武支線",
     "ref": "JN",
-    "operator": "東日本旅客鉄道",
+    "operator": "JR East",
     "colour": "#FFD700",
     "type": "train"
   },
@@ -553,7 +436,7 @@
     "name": "JR Nara Line",
     "name_ja": "JR奈良線",
     "ref": "D",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#BA7C31",
     "type": "train"
   },
@@ -562,7 +445,7 @@
     "name": "JR Narita Line",
     "name_ja": "JR成田線",
     "ref": null,
-    "operator": "東日本旅客鉄道",
+    "operator": "JR East",
     "colour": null,
     "type": "train"
   },
@@ -571,7 +454,7 @@
     "name": "JR Negishi Line",
     "name_ja": "JR根岸線",
     "ref": "JK",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#00BFFF",
     "type": "train"
   },
@@ -580,7 +463,7 @@
     "name": "JR Ome Line",
     "name_ja": "JR青梅線",
     "ref": "JC",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#FE642E",
     "type": "train"
   },
@@ -589,8 +472,17 @@
     "name": "JR Osaka Higashi Line",
     "name_ja": "JRおおさか東線",
     "ref": "F",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#447694",
+    "type": "train"
+  },
+  {
+    "id": "jr-osaka-loop-line",
+    "name": "JR Osaka Loop Line",
+    "name_ja": "JR大阪環状線",
+    "ref": "O",
+    "operator": "JR West",
+    "colour": "#E80000",
     "type": "train"
   },
   {
@@ -598,8 +490,17 @@
     "name": "JR Sagami Line",
     "name_ja": "JR相模線",
     "ref": null,
-    "operator": "東日本旅客鉄道",
+    "operator": "JR East",
     "colour": "#0F9793",
+    "type": "train"
+  },
+  {
+    "id": "jr-sagano-line",
+    "name": "JR Sagano Line",
+    "name_ja": "嵯峨野線",
+    "ref": "E",
+    "operator": "JR West",
+    "colour": "#7785c2",
     "type": "train"
   },
   {
@@ -607,7 +508,7 @@
     "name": "JR Saikyo Line",
     "name_ja": "JR埼京線",
     "ref": "JA",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#2E8B57",
     "type": "train"
   },
@@ -616,17 +517,35 @@
     "name": "JR Sakurajima Line",
     "name_ja": "JR桜島線",
     "ref": "P",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#233F97",
     "type": "train"
   },
   {
-    "id": "jr-sanyo-main-line-a",
-    "name": "JR Sanyō Main Line (A)",
+    "id": "jr-sanyo-main-line",
+    "name": "JR Sanyo Main Line",
     "name_ja": "JR山陽本線",
     "ref": "A",
-    "operator": null,
+    "operator": "JR West",
     "colour": "#0071BE",
+    "type": "train"
+  },
+  {
+    "id": "jr-sasaguri-line",
+    "name": "JR Sasaguri Line",
+    "name_ja": "JR篠栗線",
+    "ref": null,
+    "operator": "JR Kyushu",
+    "colour": null,
+    "type": "train"
+  },
+  {
+    "id": "jr-shonan-shinjuku-line",
+    "name": "JR Shonan-Shinjuku Line",
+    "name_ja": "湘南新宿ライン",
+    "ref": "JS",
+    "operator": "JR East",
+    "colour": "red",
     "type": "train"
   },
   {
@@ -634,7 +553,7 @@
     "name": "JR Sobu Main Line",
     "name_ja": "JR総武本線",
     "ref": null,
-    "operator": "東日本旅客鉄道",
+    "operator": "JR East",
     "colour": "#FFC20D",
     "type": "train"
   },
@@ -643,7 +562,7 @@
     "name": "JR Sobu Rapid Line",
     "name_ja": "JR総武快速線",
     "ref": "JO",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#000080",
     "type": "train"
   },
@@ -652,7 +571,7 @@
     "name": "JR Sotobo Line",
     "name_ja": "JR外房線",
     "ref": null,
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": null,
     "type": "train"
   },
@@ -661,17 +580,44 @@
     "name": "JR Takarazuka Line",
     "name_ja": "JR宝塚線",
     "ref": "G",
-    "operator": "West Japan Railway Company",
+    "operator": "JR West",
     "colour": "#FEC210",
+    "type": "train"
+  },
+  {
+    "id": "jr-takasaki-line",
+    "name": "JR Takasaki Line",
+    "name_ja": "JR高崎線",
+    "ref": "JU",
+    "operator": "JR East",
+    "colour": "#f68b1e",
     "type": "train"
   },
   {
     "id": "jr-tohoku-line",
     "name": "JR Tohoku Line",
     "name_ja": "JR東北本線",
-    "ref": "JR東北本線",
-    "operator": "East Japan Railway Company",
+    "ref": null,
+    "operator": "JR East",
     "colour": null,
+    "type": "train"
+  },
+  {
+    "id": "jr-tokaido-main-line",
+    "name": "JR Tokaido Main Line",
+    "name_ja": "JR東海道本線",
+    "ref": "CA",
+    "operator": "JR Central",
+    "colour": "#FFA500",
+    "type": "train"
+  },
+  {
+    "id": "jr-tozai-line",
+    "name": "JR Tozai Line",
+    "name_ja": "JR東西線",
+    "ref": "H",
+    "operator": "JR West",
+    "colour": "#FF1493",
     "type": "train"
   },
   {
@@ -679,26 +625,8 @@
     "name": "JR Tsurumi Line",
     "name_ja": "JR鶴見線",
     "ref": "JI",
-    "operator": null,
+    "operator": "JR East",
     "colour": "yellow",
-    "type": "train"
-  },
-  {
-    "id": "jr-tokaido-main-line",
-    "name": "JR Tōkaidō Main Line",
-    "name_ja": "JR東海道本線",
-    "ref": null,
-    "operator": null,
-    "colour": "#FFA500",
-    "type": "train"
-  },
-  {
-    "id": "jr-tozai-line",
-    "name": "JR Tōzai Line",
-    "name_ja": "JR東西線",
-    "ref": "H",
-    "operator": "West Japan Railway Company",
-    "colour": "#FF1493",
     "type": "train"
   },
   {
@@ -706,8 +634,17 @@
     "name": "JR Uchibo Line",
     "name_ja": "JR内房線",
     "ref": null,
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": null,
+    "type": "train"
+  },
+  {
+    "id": "jr-ueno-tokyo-line",
+    "name": "JR Ueno-Tokyo Line",
+    "name_ja": "上野東京ライン",
+    "ref": "JU",
+    "operator": "JR East",
+    "colour": "#91278F",
     "type": "train"
   },
   {
@@ -715,7 +652,7 @@
     "name": "JR Utsunomiya Line",
     "name_ja": "JR宇都宮線",
     "ref": "JU",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": null,
     "type": "train"
   },
@@ -724,16 +661,16 @@
     "name": "JR Yamanote Line",
     "name_ja": "JR山手線",
     "ref": "JY",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#B1CB39",
     "type": "train"
   },
   {
     "id": "jr-yamatoji-line",
     "name": "JR Yamatoji Line",
-    "name_ja": "JR大和路線 普通",
+    "name_ja": "JR大和路線",
     "ref": "Q",
-    "operator": "西日本旅客鉄道",
+    "operator": "JR West",
     "colour": "#02AD73",
     "type": "train"
   },
@@ -742,17 +679,8 @@
     "name": "JR Yokohama Line",
     "name_ja": "JR横浜線",
     "ref": "JH",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#9acd32",
-    "type": "train"
-  },
-  {
-    "id": "jr-yokohama-line-x",
-    "name": "JR Yokohama Line",
-    "name_ja": "JR横浜線",
-    "ref": "JH",
-    "operator": "東日本旅客鉄道",
-    "colour": null,
     "type": "train"
   },
   {
@@ -760,122 +688,23 @@
     "name": "JR Yokosuka Line",
     "name_ja": "JR横須賀線",
     "ref": "JO",
-    "operator": "East Japan Railway Company",
+    "operator": "JR East",
     "colour": "#000080",
     "type": "train"
   },
   {
-    "id": "jrhachiko-line",
-    "name": "JRHachiko Line",
-    "name_ja": "JR八高線",
-    "ref": null,
-    "operator": "東日本旅客鉄道",
-    "colour": "#A8A39D",
-    "type": "train"
-  },
-  {
-    "id": "jr",
-    "name": "JR中央線・青梅線　立川 => 西立川",
-    "name_ja": "JR中央線・青梅線　立川 => 西立川",
-    "ref": null,
-    "operator": "東日本旅客鉄道",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "jr-x",
-    "name": "JR鹿児島本線",
-    "name_ja": "JR鹿児島本線",
-    "ref": "JA",
-    "operator": "九州旅客鉄道",
-    "colour": "#ee3d49",
-    "type": "train"
-  },
-  {
-    "id": "joban-rapid-line",
-    "name": "Joban Rapid Line",
-    "name_ja": "常磐快速線",
-    "ref": null,
-    "operator": "東日本旅客鉄道",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "kagoshima-main-line-jb",
-    "name": "Kagoshima Main Line (JB)",
-    "name_ja": "JR鹿児島本線",
-    "ref": "JB",
-    "operator": "九州旅客鉄道",
-    "colour": "#ee3d49",
-    "type": "train"
-  },
-  {
-    "id": "kaigan-line",
-    "name": "Kaigan Line",
-    "name_ja": "Subway 神戸市営地下鉄海岸線",
-    "ref": "K",
-    "operator": "神戸市交通局",
-    "colour": "#267DCE",
-    "type": "subway"
-  },
-  {
-    "id": "kamiiida-line",
-    "name": "Kamiiida Line",
-    "name_ja": "名古屋市営上飯田線",
-    "ref": "K",
-    "operator": "名古屋市",
-    "colour": "#ea7ab2",
-    "type": "subway"
-  },
-  {
-    "id": "kamiiida-line-transportation-bureau-city-of-nagoya",
-    "name": "Kamiiida Line",
-    "name_ja": "名古屋市営上飯田線",
-    "ref": "K",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#ea7ab2",
-    "type": "subway"
-  },
-  {
     "id": "kanazawa-seaside-line",
     "name": "Kanazawa Seaside Line",
-    "name_ja": "横浜シーサイドライン金沢シーサイドライン",
+    "name_ja": "金沢シーサイドライン",
     "ref": "SL",
-    "operator": "横浜シーサイドライン",
+    "operator": "Yokohama Seaside Line",
     "colour": "#004EA2",
     "type": "light_rail"
   },
   {
-    "id": "karasuma-line",
-    "name": "Karasuma Line",
-    "name_ja": "京都市営地下鉄烏丸線",
-    "ref": "K",
-    "operator": "京都市交通局",
-    "colour": "#3CB371",
-    "type": "subway"
-  },
-  {
-    "id": "karasuma-line-536800",
-    "name": "Karasuma Line",
-    "name_ja": "京都市営地下鉄烏丸線",
-    "ref": "K",
-    "operator": null,
-    "colour": "#3CB371",
-    "type": "subway"
-  },
-  {
-    "id": "kawagoe-line",
-    "name": "Kawagoe Line",
-    "name_ja": "川越線",
-    "ref": "K",
-    "operator": null,
-    "colour": "#00B48D",
-    "type": "train"
-  },
-  {
     "id": "keifuku-arashiyama-line",
     "name": "Keifuku Arashiyama Line",
-    "name_ja": "京福電気鉄道嵐山本線",
+    "name_ja": "京福嵐山本線",
     "ref": "A",
     "operator": "Keifuku Electric Railroad",
     "colour": "#a83939",
@@ -884,25 +713,16 @@
   {
     "id": "keifuku-kitano-line",
     "name": "Keifuku Kitano Line",
-    "name_ja": "京福電気鉄道北野線",
+    "name_ja": "京福北野線",
     "ref": "B",
-    "operator": "京福電気鉄道株式会社",
-    "colour": "#406681",
-    "type": "tram"
-  },
-  {
-    "id": "keifuku-kitano-line-x",
-    "name": "Keifuku Kitano Line",
-    "name_ja": "京福電気鉄道北野線",
-    "ref": "B",
-    "operator": "京福電気鉄道",
+    "operator": "Keifuku Electric Railroad",
     "colour": "#406681",
     "type": "tram"
   },
   {
     "id": "keihan-katano-line",
     "name": "Keihan Katano Line",
-    "name_ja": "京阪電気鉄道交野線",
+    "name_ja": "京阪交野線",
     "ref": "KH",
     "operator": "Keihan Electric Railway",
     "colour": "#5BA094",
@@ -918,12 +738,21 @@
     "type": "train"
   },
   {
-    "id": "keihan-uji-line-x",
-    "name": "Keihan Uji Line",
-    "name_ja": "京阪宇治線",
-    "ref": "KH",
-    "operator": "京阪電気鉄道",
-    "colour": "#5BA094",
+    "id": "keikyu-airport-line",
+    "name": "Keikyu Airport Line",
+    "name_ja": "京急空港線",
+    "ref": "KK",
+    "operator": "Keikyu",
+    "colour": "#00BFFF",
+    "type": "train"
+  },
+  {
+    "id": "keikyu-daishi-line",
+    "name": "Keikyu Daishi Line",
+    "name_ja": "京急大師線",
+    "ref": "KK",
+    "operator": "Keikyu",
+    "colour": "DeepSkyBlue",
     "type": "train"
   },
   {
@@ -931,104 +760,86 @@
     "name": "Keikyu Main Line",
     "name_ja": "京急本線",
     "ref": "KK",
-    "operator": "Keikyu Corporation",
+    "operator": "Keikyu",
     "colour": "#00BFFF",
-    "type": "train"
-  },
-  {
-    "id": "keikyu-main-kurihama-line",
-    "name": "Keikyu Main・Kurihama Line",
-    "name_ja": "京急本線・久里浜線",
-    "ref": "KK",
-    "operator": "Keikyu Corporation",
-    "colour": "#00BFFF",
-    "type": "train"
-  },
-  {
-    "id": "keikyu-airport-line",
-    "name": "Keikyū Airport Line",
-    "name_ja": "京急空港線",
-    "ref": "KK",
-    "operator": "Keikyu Corporation",
-    "colour": "#00BFFF",
-    "type": "train"
-  },
-  {
-    "id": "keikyu-daishi-line",
-    "name": "Keikyū Daishi Line",
-    "name_ja": "京浜急行電鉄大師線",
-    "ref": "KK",
-    "operator": "Keikyu Corporation",
-    "colour": "DeepSkyBlue",
     "type": "train"
   },
   {
     "id": "keikyu-zushi-line",
-    "name": "Keikyū Zushi Line",
-    "name_ja": "京浜急行電鉄逗子線",
+    "name": "Keikyu Zushi Line",
+    "name_ja": "京急逗子線",
     "ref": "KK",
-    "operator": "Keikyu Corporation",
+    "operator": "Keikyu",
     "colour": "DeepSkyBlue",
     "type": "train"
   },
   {
     "id": "keio-inokashira-line",
     "name": "Keio Inokashira Line",
-    "name_ja": "京王電鉄井の頭線",
+    "name_ja": "京王井の頭線",
     "ref": "IN",
-    "operator": "Keio Corporation",
+    "operator": "Keio",
     "colour": "#083476",
     "type": "train"
   },
   {
-    "id": "keio-railway-keio-line",
-    "name": "Keio Railway Keio Line",
-    "name_ja": "京王電鉄京王線",
+    "id": "keio-keibajo-line",
+    "name": "Keio Keibajo Line",
+    "name_ja": "京王競馬場線",
     "ref": "KO",
-    "operator": "Keio Corporation",
+    "operator": "Keio",
     "colour": "#E50B84",
     "type": "train"
   },
   {
-    "id": "keio-railway-keio-new-line",
-    "name": "Keio Railway Keio New Line",
-    "name_ja": "京王電鉄京王新線",
+    "id": "keio-line",
+    "name": "Keio Line",
+    "name_ja": "京王線",
     "ref": "KO",
-    "operator": "京王電鉄",
+    "operator": "Keio",
     "colour": "#E50B84",
     "type": "train"
   },
   {
-    "id": "keio-railway-sagamihara-line",
-    "name": "Keio Railway Sagamihara Line",
-    "name_ja": "京王電鉄相模原線",
+    "id": "keio-new-line",
+    "name": "Keio New Line",
+    "name_ja": "京王新線",
     "ref": "KO",
-    "operator": "Keio Corporation",
+    "operator": "Keio",
     "colour": "#E50B84",
     "type": "train"
   },
   {
-    "id": "keio-railway-takao-line",
-    "name": "Keio Railway Takao Line",
-    "name_ja": "京王電鉄高尾線",
+    "id": "keio-sagamihara-line",
+    "name": "Keio Sagamihara Line",
+    "name_ja": "京王相模原線",
     "ref": "KO",
-    "operator": "Keio Corporation",
+    "operator": "Keio",
+    "colour": "#E50B84",
+    "type": "train"
+  },
+  {
+    "id": "keio-takao-line",
+    "name": "Keio Takao Line",
+    "name_ja": "京王高尾線",
+    "ref": "KO",
+    "operator": "Keio",
     "colour": "#E50B84",
     "type": "train"
   },
   {
     "id": "keio-zoo-line",
     "name": "Keio Zoo Line",
-    "name_ja": "京王電鉄動物園線",
+    "name_ja": "京王動物園線",
     "ref": "KO",
-    "operator": "Keio Corporation",
+    "operator": "Keio",
     "colour": "#E50B84",
     "type": "train"
   },
   {
     "id": "keisei-chiba-line",
     "name": "Keisei Chiba Line",
-    "name_ja": "京成電鉄千葉線",
+    "name_ja": "京成千葉線",
     "ref": "KS",
     "operator": "Keisei Electric Railway",
     "colour": "#0000CD",
@@ -1037,7 +848,7 @@
   {
     "id": "keisei-chihara-line",
     "name": "Keisei Chihara Line",
-    "name_ja": "京成電鉄千原線",
+    "name_ja": "京成千原線",
     "ref": "KS",
     "operator": "Keisei Electric Railway",
     "colour": "#0000CD",
@@ -1046,7 +857,7 @@
   {
     "id": "keisei-kanamachi-line",
     "name": "Keisei Kanamachi Line",
-    "name_ja": "京成電鉄金町線",
+    "name_ja": "京成金町線",
     "ref": "KS",
     "operator": "Keisei Electric Railway",
     "colour": "#0000CD",
@@ -1062,29 +873,11 @@
     "type": "train"
   },
   {
-    "id": "keisei-main-line-chiba-line",
-    "name": "Keisei Main Line/Chiba Line",
-    "name_ja": "京成本線・千葉線 普通",
-    "ref": "KS",
-    "operator": "Keisei Electric Railway",
-    "colour": "#014ea0",
-    "type": "train"
-  },
-  {
-    "id": "keisei-main-line-chiba-chihara-line",
-    "name": "Keisei Main Line/Chiba/Chihara Line",
-    "name_ja": "京成本線・千葉線・千原線 普通",
-    "ref": "KS",
-    "operator": "Keisei Electric Railway",
-    "colour": "#014ea0",
-    "type": "train"
-  },
-  {
     "id": "keisei-matsudo-line",
     "name": "Keisei Matsudo Line",
     "name_ja": "京成松戸線",
     "ref": "SL",
-    "operator": "京成電鉄",
+    "operator": "Keisei Electric Railway",
     "colour": "#E95098",
     "type": "train"
   },
@@ -1098,27 +891,9 @@
     "type": "train"
   },
   {
-    "id": "keiyo-line",
-    "name": "Keiyo Line",
-    "name_ja": "京葉線",
-    "ref": null,
-    "operator": "東日本旅客鉄道",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "keio-keibajo-line",
-    "name": "Keiō Keibajō Line",
-    "name_ja": "京王競馬場線",
-    "ref": "KO",
-    "operator": "Keio Corporation",
-    "colour": "#E50B84",
-    "type": "train"
-  },
-  {
     "id": "kintetsu-kyoto-line",
     "name": "Kintetsu Kyoto Line",
-    "name_ja": "近畿日本鉄道京都線 普通",
+    "name_ja": "近鉄京都線",
     "ref": "B",
     "operator": "Kintetsu Railway",
     "colour": "#FAB202",
@@ -1127,7 +902,7 @@
   {
     "id": "kintetsu-minami-osaka-line",
     "name": "Kintetsu Minami-Osaka Line",
-    "name_ja": "近畿日本鉄道南大阪線 普通",
+    "name_ja": "近鉄南大阪線",
     "ref": "F",
     "operator": "Kintetsu Railway",
     "colour": "#028E46",
@@ -1136,7 +911,7 @@
   {
     "id": "kintetsu-nagoya-line",
     "name": "Kintetsu Nagoya Line",
-    "name_ja": "近鉄名古屋線 普通",
+    "name_ja": "近鉄名古屋線",
     "ref": "E",
     "operator": "Kintetsu Railway",
     "colour": "#153F97",
@@ -1145,7 +920,7 @@
   {
     "id": "kintetsu-namba-line",
     "name": "Kintetsu Namba Line",
-    "name_ja": "近畿日本鉄道難波線 普通",
+    "name_ja": "近鉄難波線",
     "ref": "A",
     "operator": "Kintetsu Railway",
     "colour": "#d21644",
@@ -1154,7 +929,7 @@
   {
     "id": "kintetsu-nara-line",
     "name": "Kintetsu Nara Line",
-    "name_ja": "近畿日本鉄道奈良線 普通",
+    "name_ja": "近鉄奈良線",
     "ref": "A",
     "operator": "Kintetsu Railway",
     "colour": "#d21644",
@@ -1163,27 +938,36 @@
   {
     "id": "kintetsu-osaka-line",
     "name": "Kintetsu Osaka Line",
-    "name_ja": "近畿日本鉄道大阪線 普通",
+    "name_ja": "近鉄大阪線",
     "ref": "D",
-    "operator": "Kintetsu Corporation",
+    "operator": "Kintetsu Railway",
     "colour": "#4694D1",
     "type": "train"
   },
   {
-    "id": "kitakyu-nanboku-line",
-    "name": "KitaKyu Nanboku Line",
+    "id": "kita-osaka-kyuko-namboku-line",
+    "name": "Kita-Osaka Kyuko Namboku Line",
     "name_ja": "北大阪急行電鉄南北線",
     "ref": "M",
-    "operator": null,
+    "operator": "Kita-Osaka Kyuko Railway",
     "colour": null,
     "type": "subway"
   },
   {
-    "id": "kobe-city-subway-seishin-yamate-line-hokushin-line",
-    "name": "Kobe City Subway Seishin-Yamate line / Hokushin line",
-    "name_ja": "Subway 神戸市営地下鉄西神・山手線/北神線",
+    "id": "kobe-city-subway-kaigan-line",
+    "name": "Kobe City Subway Kaigan Line",
+    "name_ja": "神戸市営地下鉄海岸線",
+    "ref": "K",
+    "operator": "Kobe City Subway",
+    "colour": "#267DCE",
+    "type": "subway"
+  },
+  {
+    "id": "kobe-city-subway-seishin-yamate-line",
+    "name": "Kobe City Subway Seishin-Yamate Line",
+    "name_ja": "神戸市営地下鉄西神・山手線",
     "ref": "S",
-    "operator": "神戸市交通局",
+    "operator": "Kobe City Subway",
     "colour": "#00AE8E",
     "type": "subway"
   },
@@ -1197,9 +981,18 @@
     "type": "train"
   },
   {
+    "id": "kobe-electric-railway-arima-line",
+    "name": "Kobe Electric Railway Arima Line",
+    "name_ja": "有馬線",
+    "ref": null,
+    "operator": "Kobe Electric Railway",
+    "colour": null,
+    "type": "train"
+  },
+  {
     "id": "kobe-kosoku-tozai-line-north-section",
     "name": "Kobe Kosoku Tozai Line (north section)",
-    "name_ja": "阪急電鉄神戸高速線",
+    "name_ja": "阪急神戸高速線",
     "ref": "HK",
     "operator": "Hankyu Railway",
     "colour": "#007ac4",
@@ -1224,45 +1017,27 @@
     "type": "train"
   },
   {
-    "id": "kyoto-subway-kintetsu-kyoto-line",
-    "name": "Kyoto Subway - Kintetsu Kyoto Line",
-    "name_ja": "京都地下鉄烏丸線・近鉄京都線",
-    "ref": "K;B",
-    "operator": "Kyoto Municipal Subway;Kintetsu Railway",
-    "colour": "#E7A61A",
-    "type": "train"
-  },
-  {
-    "id": "l-neas-fukutoshin-y-yurakucho-de-tokyo-metro-hano-bypass-lin",
-    "name": "Líneas Fukutoshin y Yūrakuchō de Tokyo Metro - Hano Bypass Line",
-    "name_ja": "東京地下鉄の直通運転 - 飯能線",
-    "ref": "SI",
-    "operator": "Seibu Railways;Tokyo Metro",
-    "colour": "#01AAAA",
-    "type": "train"
-  },
-  {
-    "id": "meijo-line",
-    "name": "Meijō Line",
-    "name_ja": "名古屋市営名城線",
-    "ref": "M",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#B074D6",
+    "id": "kyoto-city-subway-karasuma-line",
+    "name": "Kyoto City Subway Karasuma Line",
+    "name_ja": "京都市営地下鉄烏丸線",
+    "ref": "K",
+    "operator": "Kyoto City Subway",
+    "colour": "#3CB371",
     "type": "subway"
   },
   {
-    "id": "meiko-line",
-    "name": "Meikō Line",
-    "name_ja": "名古屋市営名港線",
-    "ref": "E",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#B074D6",
+    "id": "kyoto-city-subway-tozai-line",
+    "name": "Kyoto City Subway Tozai Line",
+    "name_ja": "京都市営地下鉄東西線",
+    "ref": "T",
+    "operator": "Kyoto City Subway",
+    "colour": "#FF4500",
     "type": "subway"
   },
   {
-    "id": "meitetsu-mikawa-line-mu",
-    "name": "Meitetsu Mikawa Line (MU)",
-    "name_ja": "名古屋鉄道三河線 (MU)",
+    "id": "meitetsu-mikawa-line",
+    "name": "Meitetsu Mikawa Line",
+    "name_ja": "名鉄三河線",
     "ref": "MU",
     "operator": "Meitetsu",
     "colour": "#654E9E",
@@ -1271,7 +1046,7 @@
   {
     "id": "meitetsu-nagoya-main-line",
     "name": "Meitetsu Nagoya Main Line",
-    "name_ja": "名古屋鉄道名古屋本線",
+    "name_ja": "名鉄名古屋本線",
     "ref": "NH",
     "operator": "Meitetsu",
     "colour": "#D12027",
@@ -1280,7 +1055,7 @@
   {
     "id": "meitetsu-seto-line",
     "name": "Meitetsu Seto Line",
-    "name_ja": "名古屋鉄道瀬戸線",
+    "name_ja": "名鉄瀬戸線",
     "ref": "ST",
     "operator": "Meitetsu",
     "colour": "#7D2483",
@@ -1289,43 +1064,79 @@
   {
     "id": "meitetsu-tokoname-line",
     "name": "Meitetsu Tokoname Line",
-    "name_ja": "名古屋鉄道常滑線",
+    "name_ja": "名鉄常滑線",
     "ref": "TA",
     "operator": "Meitetsu",
     "colour": "#2388C8",
     "type": "train"
   },
   {
-    "id": "nagahori-tsurumi-ryokuchi",
-    "name": "Nagahori Tsurumi-Ryokuchi",
-    "name_ja": "大阪市高速電気軌道長堀鶴見緑地線",
-    "ref": "N",
-    "operator": "Osaka Municipal Transportation Bureau",
-    "colour": "#A9CC51",
+    "id": "nagoya-city-subway-higashiyama-line",
+    "name": "Nagoya City Subway Higashiyama Line",
+    "name_ja": "名古屋市営1号線東山線",
+    "ref": "H",
+    "operator": "Nagoya City Subway",
+    "colour": "#FFB700",
+    "type": "subway"
+  },
+  {
+    "id": "nagoya-city-subway-kamiiida-line",
+    "name": "Nagoya City Subway Kamiiida Line",
+    "name_ja": "名古屋市営上飯田線",
+    "ref": "K",
+    "operator": "Nagoya City Subway",
+    "colour": "#ea7ab2",
+    "type": "subway"
+  },
+  {
+    "id": "nagoya-city-subway-meijo-line",
+    "name": "Nagoya City Subway Meijo Line",
+    "name_ja": "名古屋市営名城線",
+    "ref": "M",
+    "operator": "Nagoya City Subway",
+    "colour": "#B074D6",
+    "type": "subway"
+  },
+  {
+    "id": "nagoya-city-subway-meiko-line",
+    "name": "Nagoya City Subway Meiko Line",
+    "name_ja": "名古屋市営名港線",
+    "ref": "E",
+    "operator": "Nagoya City Subway",
+    "colour": "#B074D6",
+    "type": "subway"
+  },
+  {
+    "id": "nagoya-city-subway-sakura-dori-line",
+    "name": "Nagoya City Subway Sakura Dori Line",
+    "name_ja": "名古屋市営6号線桜通線",
+    "ref": "S",
+    "operator": "Nagoya City Subway",
+    "colour": "#C92F44",
+    "type": "subway"
+  },
+  {
+    "id": "nagoya-city-subway-tsurumai-line",
+    "name": "Nagoya City Subway Tsurumai Line",
+    "name_ja": "名古屋市営3号線鶴舞線",
+    "ref": "T",
+    "operator": "Nagoya City Subway",
+    "colour": "#009BBF",
     "type": "subway"
   },
   {
     "id": "nankai-airport-line",
     "name": "Nankai Airport Line",
-    "name_ja": "南海電気鉄道空港線",
+    "name_ja": "南海空港線",
     "ref": "S",
     "operator": "Nankai Electric Railway",
     "colour": "blue",
     "type": "train"
   },
   {
-    "id": "nankai-airport-line-x",
-    "name": "Nankai Airport Line",
-    "name_ja": "南海電気鉄道空港線",
-    "ref": "S",
-    "operator": "南海電気鉄道",
-    "colour": "blue",
-    "type": "train"
-  },
-  {
     "id": "nankai-koya-line",
-    "name": "Nankai Kōya Line",
-    "name_ja": "南海電気鉄道高野線",
+    "name": "Nankai Koya Line",
+    "name_ja": "南海高野線",
     "ref": "NK",
     "operator": "Nankai Electric Railway",
     "colour": "#009A41",
@@ -1334,7 +1145,7 @@
   {
     "id": "nankai-main-line",
     "name": "Nankai Main Line",
-    "name_ja": "南海南海本線",
+    "name_ja": "南海本線",
     "ref": "NK",
     "operator": "Nankai Electric Railway",
     "colour": "#0065AF",
@@ -1343,46 +1154,37 @@
   {
     "id": "nankai-shiomibashi-line",
     "name": "Nankai Shiomibashi Line",
-    "name_ja": "南海電気鉄道汐見橋線 普通",
+    "name_ja": "南海汐見橋線",
     "ref": "NK",
-    "operator": "南海電気鉄道",
+    "operator": "Nankai Electric Railway",
     "colour": "#009A41",
     "type": "train"
   },
   {
-    "id": "nanko-port-town-line",
-    "name": "Nankō Port Town Line",
-    "name_ja": "南港ポートタウン線",
-    "ref": "P",
-    "operator": "Osaka Metro",
-    "colour": "#00A0DE",
+    "id": "new-shuttle",
+    "name": "New Shuttle",
+    "name_ja": "埼玉新都市交通伊奈線",
+    "ref": "NS",
+    "operator": "Saitama New Urban Transit",
+    "colour": "#10A899",
     "type": "light_rail"
   },
   {
     "id": "nishitetsu-tenjin-omuta-line",
     "name": "Nishitetsu Tenjin Omuta Line",
-    "name_ja": "西日本鉄道天神大牟田線",
+    "name_ja": "西鉄天神大牟田線",
     "ref": "T",
-    "operator": "西日本鉄道",
+    "operator": "Nishitetsu",
     "colour": "#0059a6",
     "type": "train"
   },
   {
     "id": "noseden-myoken-line",
-    "name": "Noseden Myōken Line",
+    "name": "Noseden Myoken Line",
     "name_ja": "能勢電鉄妙見線",
     "ref": "NS",
-    "operator": null,
+    "operator": "Nose Electric Railway",
     "colour": "#451c1d",
-    "type": "train"
-  },
-  {
-    "id": "odakyu-electric-railway-tama-line",
-    "name": "Odakyu Electric Railway Tama Line",
-    "name_ja": "小田急電鉄多摩線",
-    "ref": "OT",
-    "operator": "Odakyu Electric Railway",
-    "colour": "#0D82C7",
     "type": "train"
   },
   {
@@ -1395,17 +1197,8 @@
     "type": "train"
   },
   {
-    "id": "odakyu-odawara-enoshima-lines",
-    "name": "Odakyu Odawara & Enoshima Lines",
-    "name_ja": "小田急小田原線・江ノ島線",
-    "ref": "OH;OE",
-    "operator": "Odakyu Electric Railway",
-    "colour": "#0D82C7",
-    "type": "train"
-  },
-  {
     "id": "odakyu-odawara-line",
-    "name": "Odakyū Odawara Line",
+    "name": "Odakyu Odawara Line",
     "name_ja": "小田急小田原線",
     "ref": "OH",
     "operator": "Odakyu Electric Railway",
@@ -1413,21 +1206,12 @@
     "type": "train"
   },
   {
-    "id": "osaka-loop-line-inner",
-    "name": "Osaka Loop Line (inner)",
-    "name_ja": "JR大阪環状線",
-    "ref": "O",
-    "operator": "West Japan Railway Company",
-    "colour": "#E80000",
-    "type": "train"
-  },
-  {
-    "id": "osaka-loop-line-outer",
-    "name": "Osaka Loop Line (outer)",
-    "name_ja": "JR大阪環状線",
-    "ref": "O",
-    "operator": "West Japan Railway Company",
-    "colour": "#E80000",
+    "id": "odakyu-tama-line",
+    "name": "Odakyu Tama Line",
+    "name_ja": "小田急多摩線",
+    "ref": "OT",
+    "operator": "Odakyu Electric Railway",
+    "colour": "#0D82C7",
     "type": "train"
   },
   {
@@ -1442,9 +1226,9 @@
   {
     "id": "osaka-metro-imazatosuji-line",
     "name": "Osaka Metro Imazatosuji Line",
-    "name_ja": "大阪市高速電気軌道今里筋線",
+    "name_ja": "Osaka Metro今里筋線",
     "ref": "I",
-    "operator": "Osaka Metro Co., Ltd.",
+    "operator": "Osaka Metro",
     "colour": "#EE7B1A",
     "type": "subway"
   },
@@ -1453,27 +1237,63 @@
     "name": "Osaka Metro Midosuji Line",
     "name_ja": "Osaka Metro御堂筋線",
     "ref": "M",
-    "operator": "Osaka Metro Co., Ltd.",
+    "operator": "Osaka Metro",
     "colour": "#E5171F",
+    "type": "subway"
+  },
+  {
+    "id": "osaka-metro-nagahori-tsurumi-ryokuchi-line",
+    "name": "Osaka Metro Nagahori Tsurumi-ryokuchi Line",
+    "name_ja": "Osaka Metro長堀鶴見緑地線",
+    "ref": "N",
+    "operator": "Osaka Metro",
+    "colour": "#A9CC51",
+    "type": "subway"
+  },
+  {
+    "id": "osaka-metro-nanko-port-town-line",
+    "name": "Osaka Metro Nanko Port Town Line",
+    "name_ja": "南港ポートタウン線",
+    "ref": "P",
+    "operator": "Osaka Metro",
+    "colour": "#00A0DE",
+    "type": "light_rail"
+  },
+  {
+    "id": "osaka-metro-sakaisuji-line",
+    "name": "Osaka Metro Sakaisuji Line",
+    "name_ja": "Osaka Metro堺筋線",
+    "ref": "K",
+    "operator": "Osaka Metro",
+    "colour": "#814721",
+    "type": "subway"
+  },
+  {
+    "id": "osaka-metro-sennichimae-line",
+    "name": "Osaka Metro Sennichimae Line",
+    "name_ja": "Osaka Metro千日前線",
+    "ref": "S",
+    "operator": "Osaka Metro",
+    "colour": "#E44D93",
     "type": "subway"
   },
   {
     "id": "osaka-metro-tanimachi-line",
     "name": "Osaka Metro Tanimachi Line",
-    "name_ja": "大阪市高速電気軌道谷町線",
+    "name_ja": "Osaka Metro谷町線",
     "ref": "T",
-    "operator": "Osaka Metro Co., Ltd.",
+    "operator": "Osaka Metro",
     "colour": "#522886",
     "type": "subway"
   },
   {
-    "id": "osaka-monorail-kokusai-bunka-koen-toshi-monorail-line",
-    "name": "Osaka Monorail Kokusai Bunka Koen Toshi Monorail Line",
-    "name_ja": "大阪モノレール国際文化公園都市モノレール線",
-    "ref": "OM",
-    "operator": "Osaka Monorail",
-    "colour": "#2e4fb5",
-    "type": "monorail"
+    "id": "osaka-metro-yotsubashi-line",
+    "name": "Osaka Metro Yotsubashi Line",
+    "name_ja": "Osaka Metro四つ橋線",
+    "ref": "Y",
+    "operator": "Osaka Metro",
+    "colour": "#0078BE",
+    "type": "subway"
   },
   {
     "id": "osaka-monorail-main-line",
@@ -1485,102 +1305,48 @@
     "type": "monorail"
   },
   {
-    "id": "osaka-municipal-subway-sakaisuji-line",
-    "name": "Osaka Municipal Subway Sakaisuji Line",
-    "name_ja": "大阪市高速電気軌道堺筋線",
-    "ref": "K",
-    "operator": "Osaka Municipal Transportation Bureau",
-    "colour": "#814721",
-    "type": "subway"
-  },
-  {
-    "id": "osaka-municipal-subway-sennichimae-line",
-    "name": "Osaka Municipal Subway Sennichimae Line",
-    "name_ja": "大阪市高速電気軌道千日前線",
-    "ref": "S",
-    "operator": "Osaka Municipal Transportation Bureau",
-    "colour": "#E44D93",
-    "type": "subway"
-  },
-  {
-    "id": "osaka-municipal-subway-yotsubashi-line",
-    "name": "Osaka Municipal Subway Yotsubashi Line",
-    "name_ja": "大阪市高速電気軌道四つ橋線",
-    "ref": "Y",
-    "operator": "Osaka Metro Co., Ltd.",
-    "colour": "#0078BE",
-    "type": "subway"
+    "id": "osaka-monorail-saito-line",
+    "name": "Osaka Monorail Saito Line",
+    "name_ja": "大阪モノレール彩都線",
+    "ref": "OM",
+    "operator": "Osaka Monorail",
+    "colour": "#2e4fb5",
+    "type": "monorail"
   },
   {
     "id": "rinkai-line",
     "name": "Rinkai Line",
     "name_ja": "りんかい線",
     "ref": "R",
-    "operator": "東京臨海高速鉄道",
+    "operator": "Tokyo Waterfront Area Rapid Transit",
     "colour": "#00389E",
     "type": "train"
   },
   {
-    "id": "s-train-weekdays",
-    "name": "S-Train (Weekdays)",
-    "name_ja": "S-Train (Weekdays)",
-    "ref": "S",
-    "operator": "Seibu Railway Company, Ltd.",
-    "colour": null,
-    "type": "subway"
-  },
-  {
-    "id": "sagamo-line-kioto-sonobe",
-    "name": "Sagamo Line: Kioto - Sonobe",
-    "name_ja": "嵯峨野線",
-    "ref": "E",
-    "operator": "JR West",
-    "colour": "#7785c2",
+    "id": "ryutetsu-nagareyama-line",
+    "name": "Ryutetsu Nagareyama Line",
+    "name_ja": "流鉄流山線",
+    "ref": "RN",
+    "operator": "Ryutetsu",
+    "colour": "#FF6600",
     "type": "train"
   },
   {
-    "id": "sagano-scenic-line",
-    "name": "Sagano Scenic Line",
-    "name_ja": "嵯峨野観光鉄道嵯峨野観光線",
-    "ref": null,
-    "operator": "West Japan Railway Company",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "sakura-dori-line",
-    "name": "Sakura Dōri Line",
-    "name_ja": "名古屋市営6号線桜通線",
-    "ref": "S",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#C92F44",
-    "type": "subway"
-  },
-  {
-    "id": "sanyo-electric-railway-aboshi-line",
-    "name": "Sanyo Electric Railway Aboshi Line",
-    "name_ja": "山陽電気鉄道網干線 普通",
+    "id": "sanyo-aboshi-line",
+    "name": "Sanyo Aboshi Line",
+    "name_ja": "山陽電気鉄道網干線",
     "ref": "SY",
     "operator": "Sanyo Electric Railway",
     "colour": "#FA2B08",
     "type": "train"
   },
   {
-    "id": "sanyo-electric-railway-main-line",
-    "name": "Sanyo Electric Railway Main Line",
-    "name_ja": "山陽電気鉄道本線 普通",
+    "id": "sanyo-main-line",
+    "name": "Sanyo Main Line",
+    "name_ja": "山陽電気鉄道本線",
     "ref": "SY",
     "operator": "Sanyo Electric Railway",
     "colour": "#FA2B08",
-    "type": "train"
-  },
-  {
-    "id": "sasaguri-line",
-    "name": "Sasaguri Line",
-    "name_ja": "JR篠栗線",
-    "ref": null,
-    "operator": null,
-    "colour": null,
     "type": "train"
   },
   {
@@ -1588,7 +1354,7 @@
     "name": "Seibu Haijima Line",
     "name_ja": "西武拝島線",
     "ref": "SS",
-    "operator": "西武鉄道",
+    "operator": "Seibu Railway",
     "colour": "#00A6BF",
     "type": "train"
   },
@@ -1597,7 +1363,7 @@
     "name": "Seibu Ikebukuro Line",
     "name_ja": "西武池袋線",
     "ref": "SI",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#ED772D",
     "type": "train"
   },
@@ -1606,16 +1372,16 @@
     "name": "Seibu Kokubunji Line",
     "name_ja": "西武国分寺線",
     "ref": "SK",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#33CC66",
     "type": "train"
   },
   {
     "id": "seibu-sayama-line",
     "name": "Seibu Sayama Line",
-    "name_ja": "西武鉄道狭山線",
+    "name_ja": "西武狭山線",
     "ref": "SI",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#ED772D",
     "type": "train"
   },
@@ -1624,7 +1390,7 @@
     "name": "Seibu Seibu-en Line",
     "name_ja": "西武園線",
     "ref": "SK",
-    "operator": "西武鉄道",
+    "operator": "Seibu Railway",
     "colour": "#33CC66",
     "type": "train"
   },
@@ -1633,7 +1399,7 @@
     "name": "Seibu Shinjuku Line",
     "name_ja": "西武新宿線",
     "ref": "SS",
-    "operator": "西武鉄道",
+    "operator": "Seibu Railway",
     "colour": "#00A6BF",
     "type": "train"
   },
@@ -1642,7 +1408,7 @@
     "name": "Seibu Tamagawa Line",
     "name_ja": "西武多摩川線",
     "ref": "SW",
-    "operator": "西武鉄道",
+    "operator": "Seibu Railway",
     "colour": "#EF810F",
     "type": "train"
   },
@@ -1651,7 +1417,7 @@
     "name": "Seibu Tamako Line",
     "name_ja": "西武多摩湖線",
     "ref": "ST",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#FAAA27",
     "type": "train"
   },
@@ -1660,7 +1426,7 @@
     "name": "Seibu Toshima Line",
     "name_ja": "西武豊島線",
     "ref": "SI",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#ED772D",
     "type": "train"
   },
@@ -1669,7 +1435,7 @@
     "name": "Seibu Yamaguchi Line",
     "name_ja": "西武山口線",
     "ref": "SY",
-    "operator": "Seibu Railway Company, Ltd.",
+    "operator": "Seibu Railway",
     "colour": "#EF473D",
     "type": "light_rail"
   },
@@ -1678,49 +1444,22 @@
     "name": "Seibu Yurakucho Line",
     "name_ja": "西武有楽町線",
     "ref": "SI",
-    "operator": null,
+    "operator": "Seibu Railway",
     "colour": "#ED772D",
     "type": "train"
-  },
-  {
-    "id": "seibu-yurakucho-line-eastbound",
-    "name": "Seibu Yurakucho Line (eastbound)",
-    "name_ja": "東京地下鉄の直通運転 - 西武有楽町線",
-    "ref": "SI",
-    "operator": null,
-    "colour": "#ED772D",
-    "type": "subway"
-  },
-  {
-    "id": "seibu-yurakucho-line-westbound",
-    "name": "Seibu Yurakucho Line (westbound)",
-    "name_ja": "東京地下鉄の直通運転 - 西武有楽町線",
-    "ref": "SI",
-    "operator": null,
-    "colour": "#ED772D",
-    "type": "subway"
   },
   {
     "id": "shonan-monorail",
     "name": "Shonan Monorail",
     "name_ja": "湘南モノレール",
     "ref": "SMR",
-    "operator": "湘南モノレール株式会社",
+    "operator": "Shonan Monorail",
     "colour": "brown",
     "type": "monorail"
   },
   {
-    "id": "shonan-shinjuku-line",
-    "name": "Shonan-Shinjuku Line",
-    "name_ja": "湘南新宿ライン",
-    "ref": "JS",
-    "operator": "東日本旅客鉄道",
-    "colour": "red",
-    "type": "train"
-  },
-  {
-    "id": "sotestu-shin-yokohama-line",
-    "name": "Sotestu Shin-Yokohama Line",
+    "id": "sotetsu-shin-yokohama-line",
+    "name": "Sotetsu Shin-Yokohama Line",
     "name_ja": "相鉄新横浜線",
     "ref": "SO",
     "operator": "Sotetsu",
@@ -1728,17 +1467,35 @@
     "type": "train"
   },
   {
-    "id": "sobu-nagareyama-electric-railway",
-    "name": "Sōbu Nagareyama Electric Railway",
-    "name_ja": "総武流山電鉄",
-    "ref": "RN",
-    "operator": null,
-    "colour": "#FF6600",
+    "id": "tama-monorail-line",
+    "name": "Tama Monorail Line",
+    "name_ja": "多摩都市モノレール線",
+    "ref": "TT",
+    "operator": "Tama Monorail",
+    "colour": "#22625E",
+    "type": "monorail"
+  },
+  {
+    "id": "tobu-daishi-line",
+    "name": "Tobu Daishi Line",
+    "name_ja": "東武大師線",
+    "ref": "TS",
+    "operator": "Tobu Railway",
+    "colour": "blue",
+    "type": "train"
+  },
+  {
+    "id": "tobu-kameido-line",
+    "name": "Tobu Kameido Line",
+    "name_ja": "東武亀戸線",
+    "ref": "TS",
+    "operator": "Tobu Railway",
+    "colour": "blue",
     "type": "train"
   },
   {
     "id": "tobu-skytree-line",
-    "name": "TOBU SKYTREE Line",
+    "name": "Tobu Skytree Line",
     "name_ja": "東武スカイツリーライン",
     "ref": "TS",
     "operator": "Tobu Railway",
@@ -1746,30 +1503,12 @@
     "type": "train"
   },
   {
-    "id": "takasaki-line",
-    "name": "Takasaki Line",
-    "name_ja": "JR高崎線",
-    "ref": "JU",
-    "operator": "East Japan Railway Company",
-    "colour": "#f68b1e",
-    "type": "train"
-  },
-  {
-    "id": "tama-monorail-line",
-    "name": "Tama Monorail Line",
-    "name_ja": "多摩都市モノレール線",
-    "ref": "TT",
-    "operator": "Tokyo Tama Intercity Monorail Co., Ltd.",
-    "colour": "#22625E",
-    "type": "monorail"
-  },
-  {
-    "id": "tobu-kameido-line",
-    "name": "Tobu Kameido Line",
-    "name_ja": "東武鉄道亀戸線",
-    "ref": "TS",
+    "id": "tobu-tojo-line",
+    "name": "Tobu Tojo Line",
+    "name_ja": "東武東上線",
+    "ref": "TJ",
     "operator": "Tobu Railway",
-    "colour": "blue",
+    "colour": "#004DA3",
     "type": "train"
   },
   {
@@ -1786,7 +1525,7 @@
     "name": "Toden Arakawa Line",
     "name_ja": "都電荒川線",
     "ref": "SA",
-    "operator": "東京都交通局",
+    "operator": "Toei",
     "colour": "#D85B81",
     "type": "tram"
   },
@@ -1795,7 +1534,7 @@
     "name": "Toei Asakusa Line",
     "name_ja": "都営浅草線",
     "ref": "A",
-    "operator": "Tokyo Metropolitan Bureau of Transportation",
+    "operator": "Toei",
     "colour": "#E85298",
     "type": "subway"
   },
@@ -1804,8 +1543,17 @@
     "name": "Toei Mita Line",
     "name_ja": "都営三田線",
     "ref": "I",
-    "operator": "Tokyo Metropolitan Bureau of Transportation",
+    "operator": "Toei",
     "colour": "#0079C2",
+    "type": "subway"
+  },
+  {
+    "id": "toei-oedo-line",
+    "name": "Toei Oedo Line",
+    "name_ja": "都営大江戸線",
+    "ref": "E",
+    "operator": "Toei",
+    "colour": "#B6007A",
     "type": "subway"
   },
   {
@@ -1813,80 +1561,8 @@
     "name": "Toei Shinjuku Line",
     "name_ja": "都営新宿線",
     "ref": "S",
-    "operator": "Tokyo Metropolitan Bureau of Transportation",
+    "operator": "Toei",
     "colour": "#6CBB5A",
-    "type": "subway"
-  },
-  {
-    "id": "toei-oedo-line",
-    "name": "Toei Ōedo Line",
-    "name_ja": "都営大江戸線",
-    "ref": "E",
-    "operator": "Tokyo Metropolitan Bureau of Transportation",
-    "colour": "#B6007A",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-chuo-bypass-line",
-    "name": "Tokyo Metro - Chuo bypass line",
-    "name_ja": "東京地下鉄の直通運転 - 中央線",
-    "ref": "JB",
-    "operator": "East Japan Railway Company;Tokyo Metro",
-    "colour": "#7ec0ee",
-    "type": "train"
-  },
-  {
-    "id": "tokyo-metro-denentoshi-bypass-line",
-    "name": "Tokyo Metro - Denentoshi bypass line",
-    "name_ja": "東京メトロ半蔵門線 - 東急田園都市線直通運転",
-    "ref": "DT;Z",
-    "operator": "Tokyu Railways;Tokyo Metro",
-    "colour": "#937CB9",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-mukogaoka-yuen-bypass-line",
-    "name": "Tokyo Metro - Mukōgaoka-Yuen Bypass Line",
-    "name_ja": "東京地下鉄の直通運転 - 向ヶ丘遊園バイパス線",
-    "ref": "OT",
-    "operator": "Odakyu;Tokyo Metro",
-    "colour": "#00a650",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-skytree-bypass-line-hanzomon",
-    "name": "Tokyo Metro - Skytree Bypass Line (Hanzomon)",
-    "name_ja": "東京地下鉄の直通運転 - スカイツリーライン",
-    "ref": "TS",
-    "operator": "東武鉄道;東京メトロ",
-    "colour": "#937CB9",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-skytree-bypass-line-hibiya",
-    "name": "Tokyo Metro - Skytree Bypass Line (Hibiya)",
-    "name_ja": "東京地下鉄の直通運転 - スカイツリーライン",
-    "ref": "TS",
-    "operator": "東武鉄道;東京メトロ",
-    "colour": "#8BA2AE",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-tobu-bypass-line",
-    "name": "Tokyo Metro - Tobu bypass line",
-    "name_ja": "東京地下鉄の直通運転 - 東上線",
-    "ref": "TJ",
-    "operator": "東武鉄道;東京メトロ",
-    "colour": "#01AAAA",
-    "type": "subway"
-  },
-  {
-    "id": "tokyo-metro-toyoko-bypass-line",
-    "name": "Tokyo Metro - Toyoko bypass line",
-    "name_ja": "東京地下鉄の直通運転 - 東横線",
-    "ref": "DT",
-    "operator": "Tokyu Corporation;Tokyo Metro",
-    "colour": "#01AAAA",
     "type": "subway"
   },
   {
@@ -1901,7 +1577,7 @@
   {
     "id": "tokyo-metro-fukutoshin-line",
     "name": "Tokyo Metro Fukutoshin Line",
-    "name_ja": "Tokyo Metro Fukutoshin Line",
+    "name_ja": "東京メトロ副都心線",
     "ref": "F",
     "operator": "Tokyo Metro",
     "colour": "#9C5E31",
@@ -1912,7 +1588,7 @@
     "name": "Tokyo Metro Ginza Line",
     "name_ja": "東京メトロ銀座線",
     "ref": "G",
-    "operator": "東京地下鉄",
+    "operator": "Tokyo Metro",
     "colour": "#FF9500",
     "type": "subway"
   },
@@ -1930,14 +1606,14 @@
     "name": "Tokyo Metro Hibiya Line",
     "name_ja": "東京メトロ日比谷線",
     "ref": "H",
-    "operator": "東京地下鉄",
+    "operator": "Tokyo Metro",
     "colour": "#B5B5AC",
     "type": "subway"
   },
   {
     "id": "tokyo-metro-marunouchi-line",
     "name": "Tokyo Metro Marunouchi Line",
-    "name_ja": "東京メトロ 丸ノ内線",
+    "name_ja": "東京メトロ丸ノ内線",
     "ref": "M",
     "operator": "Tokyo Metro",
     "colour": "#F62E36",
@@ -1954,7 +1630,7 @@
   },
   {
     "id": "tokyo-metro-tozai-line",
-    "name": "Tokyo Metro Tōzai Line",
+    "name": "Tokyo Metro Tozai Line",
     "name_ja": "東京メトロ東西線",
     "ref": "T",
     "operator": "Tokyo Metro",
@@ -1963,7 +1639,7 @@
   },
   {
     "id": "tokyo-metro-yurakucho-line",
-    "name": "Tokyo Metro Yūrakuchō Line",
+    "name": "Tokyo Metro Yurakucho Line",
     "name_ja": "東京メトロ有楽町線",
     "ref": "Y",
     "operator": "Tokyo Metro",
@@ -1980,13 +1656,13 @@
     "type": "monorail"
   },
   {
-    "id": "tokyo-subway-meguro-bypass-line",
-    "name": "Tokyo subway - Meguro bypass line",
-    "name_ja": "東京地下鉄-目黒思考線",
-    "ref": "MG",
-    "operator": "Tokyu Corporation;Tokyo Metro;Toei",
-    "colour": "#8BA2AE",
-    "type": "subway"
+    "id": "tokyu-denentoshi-line",
+    "name": "Tokyu Denentoshi Line",
+    "name_ja": "東急田園都市線",
+    "ref": "DT",
+    "operator": "Tokyu Railways",
+    "colour": "#20a288",
+    "type": "train"
   },
   {
     "id": "tokyu-ikegami-line",
@@ -1998,9 +1674,27 @@
     "type": "train"
   },
   {
+    "id": "tokyu-kodomonokuni-line",
+    "name": "Tokyu Kodomonokuni Line",
+    "name_ja": "東急こどもの国線",
+    "ref": "KD",
+    "operator": "Tokyu Railways",
+    "colour": "#0068b7",
+    "type": "train"
+  },
+  {
+    "id": "tokyu-meguro-line",
+    "name": "Tokyu Meguro Line",
+    "name_ja": "東急目黒線",
+    "ref": "MG",
+    "operator": "Tokyu Railways",
+    "colour": "#009cd2",
+    "type": "train"
+  },
+  {
     "id": "tokyu-oimachi-line",
     "name": "Tokyu Oimachi Line",
-    "name_ja": "Tokyu Oimachi Line",
+    "name_ja": "東急大井町線",
     "ref": "OM",
     "operator": "Tokyu Railways",
     "colour": "#f18c43",
@@ -2009,9 +1703,9 @@
   {
     "id": "tokyu-setagaya-line",
     "name": "Tokyu Setagaya Line",
-    "name_ja": "東急電鉄世田谷線",
+    "name_ja": "東急世田谷線",
     "ref": "SG",
-    "operator": "東急電鉄",
+    "operator": "Tokyu Railways",
     "colour": "#fcc70d",
     "type": "light_rail"
   },
@@ -2025,62 +1719,8 @@
     "type": "train"
   },
   {
-    "id": "tokyu-denentoshi-line",
-    "name": "Tokyu-Denentoshi Line",
-    "name_ja": "東急田園都市線",
-    "ref": "DT",
-    "operator": "Tokyu Railways",
-    "colour": "#20a288",
-    "type": "train"
-  },
-  {
-    "id": "tokyu-meguro-line",
-    "name": "Tokyu-Meguro Line",
-    "name_ja": "東急目黒線",
-    "ref": "MG",
-    "operator": "Tokyu Railways",
-    "colour": "#009cd2",
-    "type": "train"
-  },
-  {
-    "id": "tokyu-toyoko-line",
-    "name": "Tokyu-Toyoko Line",
-    "name_ja": "東急東横線",
-    "ref": "TY",
-    "operator": "Tokyu Railways",
-    "colour": "#DA0442",
-    "type": "train"
-  },
-  {
-    "id": "tsurumai-line",
-    "name": "Tsurumai Line",
-    "name_ja": "名古屋市営3号線鶴舞線",
-    "ref": "T",
-    "operator": "Transportation Bureau City of Nagoya",
-    "colour": "#009BBF",
-    "type": "subway"
-  },
-  {
-    "id": "tobu-daishi-line",
-    "name": "Tōbu Daishi Line",
-    "name_ja": "東武大師線",
-    "ref": "TS",
-    "operator": "Tobu Railway",
-    "colour": "blue",
-    "type": "train"
-  },
-  {
-    "id": "tobu-tojo-line",
-    "name": "Tōbu Tōjō Line",
-    "name_ja": "東武東上線",
-    "ref": "TJ",
-    "operator": "Tobu Railway",
-    "colour": "#004DA3",
-    "type": "train"
-  },
-  {
     "id": "tokyu-tamagawa-line",
-    "name": "Tōkyū Tamagawa Line",
+    "name": "Tokyu Tamagawa Line",
     "name_ja": "東急多摩川線",
     "ref": "TM",
     "operator": "Tokyu Railways",
@@ -2088,102 +1728,48 @@
     "type": "train"
   },
   {
-    "id": "tozai-line",
-    "name": "Tōzai Line",
-    "name_ja": "京都市営地下鉄東西線",
-    "ref": "T",
-    "operator": "京都市交通局",
-    "colour": "#FF4500",
-    "type": "subway"
-  },
-  {
-    "id": "ueno-tokyo-line",
-    "name": "Ueno-Tokyo Line",
-    "name_ja": "上野東京ライン",
-    "ref": "JU",
-    "operator": "East Japan Railway Company",
-    "colour": "#91278F",
-    "type": "train"
-  },
-  {
-    "id": "ueno-tokyo-line-down",
-    "name": "Ueno-Tokyo Line (down)",
-    "name_ja": "上野東京ライン",
-    "ref": null,
-    "operator": "East Japan Railway Company",
-    "colour": null,
-    "type": "train"
-  },
-  {
-    "id": "ueno-tokyo-line-up",
-    "name": "Ueno-Tokyo Line (up)",
-    "name_ja": "上野東京ライン",
-    "ref": null,
-    "operator": "East Japan Railway Company",
-    "colour": null,
+    "id": "tokyu-toyoko-line",
+    "name": "Tokyu Toyoko Line",
+    "name_ja": "東急東横線",
+    "ref": "TY",
+    "operator": "Tokyu Railways",
+    "colour": "#DA0442",
     "type": "train"
   },
   {
     "id": "yamaman-yukarigaoka-line",
     "name": "Yamaman Yukarigaoka Line",
     "name_ja": "山万ユーカリが丘線",
-    "ref": "山万",
-    "operator": "山万株式会社",
+    "ref": null,
+    "operator": "Yamaman",
     "colour": "#006400",
     "type": "monorail"
+  },
+  {
+    "id": "yokohama-city-subway-blue-line",
+    "name": "Yokohama City Subway Blue Line",
+    "name_ja": "横浜市営地下鉄ブルーライン",
+    "ref": "B",
+    "operator": "Yokohama City Subway",
+    "colour": "#005ba5",
+    "type": "subway"
+  },
+  {
+    "id": "yokohama-city-subway-green-line",
+    "name": "Yokohama City Subway Green Line",
+    "name_ja": "横浜市営地下鉄グリーンライン",
+    "ref": "G",
+    "operator": "Yokohama City Subway",
+    "colour": "#048D58",
+    "type": "subway"
   },
   {
     "id": "yokohama-minatomirai-line",
     "name": "Yokohama Minatomirai Line",
     "name_ja": "横浜高速鉄道みなとみらい21線",
     "ref": "MM",
-    "operator": "Yokohama Minatomirai Railway Company",
+    "operator": "Yokohama Minatomirai Railway",
     "colour": "#C61094",
-    "type": "subway"
-  },
-  {
-    "id": "yokohama-minatomirai-railway-kodomonokuni-line",
-    "name": "Yokohama Minatomirai Railway Kodomonokuni Line",
-    "name_ja": "東急こどもの国線",
-    "ref": "KD",
-    "operator": "Tokyu Railways",
-    "colour": "#0068b7",
-    "type": "train"
-  },
-  {
-    "id": "yokosuka-sobu-line",
-    "name": "Yokosuka-Sobu Line",
-    "name_ja": "横須賀・総武快速線",
-    "ref": "JO",
-    "operator": "East Japan Railway Company",
-    "colour": "#000080",
-    "type": "train"
-  },
-  {
-    "id": "yurakucho-ikebukuro-line",
-    "name": "Yurakucho-Ikebukuro Line",
-    "name_ja": "西武有楽町・池袋線",
-    "ref": "SI",
-    "operator": "Seibu Railways;Tokyo Metro",
-    "colour": "#ED772D",
-    "type": "train"
-  },
-  {
-    "id": "yurakucho-ikebukuro-line-eastbound",
-    "name": "Yurakucho-Ikebukuro Line (eastbound)",
-    "name_ja": "東京地下鉄の直通運転 - 西武池袋線",
-    "ref": "SI",
-    "operator": "Seibu Railways;Tokyo Metro",
-    "colour": "#ED772D",
-    "type": "subway"
-  },
-  {
-    "id": "yurakucho-ikebukuro-line-westbound",
-    "name": "Yurakucho-Ikebukuro Line (westbound)",
-    "name_ja": "東京地下鉄の直通運転 - 西武池袋線",
-    "ref": "SI",
-    "operator": "Seibu Railways;Tokyo Metro",
-    "colour": "#ED772D",
     "type": "subway"
   },
   {
@@ -2191,26 +1777,8 @@
     "name": "Yurikamome",
     "name_ja": "ゆりかもめ",
     "ref": "U",
-    "operator": "Yurikamome Inc.",
+    "operator": "Yurikamome",
     "colour": "#1662B8",
     "type": "light_rail"
-  },
-  {
-    "id": "21267161",
-    "name": "小田急江ノ島線",
-    "name_ja": "小田急江ノ島線",
-    "ref": "OE",
-    "operator": "小田急電鉄",
-    "colour": "#2288CC",
-    "type": "train"
-  },
-  {
-    "id": "5756068",
-    "name": "新京成線",
-    "name_ja": "新京成線",
-    "ref": "新京成線(Shin Keisei Line)",
-    "operator": "新京成電鉄",
-    "colour": null,
-    "type": "train"
   }
 ]
