@@ -163,10 +163,19 @@ export interface BuildingMap {
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
-/** Where the visitor left the map of this search. It's kept in this browser tab, so that Back, reloading and the other
- *  language find it again. Not in the address: after "find my location", a copied link would give away where they are. */
+/** Whether the visitor was just here: Back, reloading, or the other language. A link to the map starts afresh. */
+function isReturn() {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (visit?.type === 'reload' || visit?.type === 'back_forward') return true;
+  const from = document.referrer ? new URL(document.referrer).pathname : '';
+  return from.endsWith('/map/') && from !== location.pathname;
+}
+
+/** Where the visitor left the map of this search, kept in this browser tab for when they return. Not in the address:
+ *  after "find my location", a copied link would give away where they are. */
 const lastView = {
   get(): { center: [number, number]; zoom: number } | null {
+    if (!isReturn()) return null;
     try {
       const { search, center, zoom } = JSON.parse(sessionStorage.getItem('map') ?? '{}');
       return search === location.search ? { center, zoom } : null;
@@ -184,7 +193,7 @@ const lastView = {
 export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
   const last = lastView.get();
-  let fitted = last != null;
+  let fitted = false;
   let ready = false;
   let popup: Popup | null = null;
   const map = new MapLibre({
@@ -209,8 +218,10 @@ export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   const fit = () => {
     if (fitted || !ready || !data.features.length) return;
     fitted = true;
+    const places = data.features.map((f) => f.geometry.coordinates as [number, number]);
+    if (last && places.some((place) => map.getBounds().contains(place))) return;
     const b = new LngLatBounds();
-    for (const f of data.features) b.extend(f.geometry.coordinates as [number, number]);
+    for (const place of places) b.extend(place);
     map.fitBounds(b, { padding: 40, maxZoom: 14, duration: 0 });
   };
 
