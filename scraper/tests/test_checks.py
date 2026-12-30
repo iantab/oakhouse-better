@@ -136,3 +136,10 @@ def test_failed_check_exits_unless_accepted(last_good):
     missing = accepted["xross"]["missing"]
     assert missing["buildings without coordinates"] == bad["missing"]["buildings without coordinates"]
     assert missing["rooms without a size"] == checks.DRIFT  # it passed, so accepting doesn't reset it
+
+
+@pytest.mark.parametrize("statuses, warns", [(["soon", "full"], True), (["available", "soon"], False), (["full"], False)])
+def test_warns_when_an_operator_has_no_room_available(statuses, warns, capsys):
+    rooms = [{**ROOM, "rent": 45000, "status": s, "available_from": "2027-01-06" if s == "soon" else None} for s in statuses]
+    build._summary("xross", [{**building(), "rooms": rooms}])
+    assert ("::warning" in capsys.readouterr().out) == warns

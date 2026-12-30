@@ -56,6 +56,15 @@ def test_rooms():
     assert second["size_m2"] == 8.4  # not in the room list, so from the overview
 
 
+@pytest.mark.parametrize("day, status, available_from", [
+    ("2027/01/05", "available", None),  # the earliest date Xross gives on 29 December
+    ("2027/01/06", "soon", "2027-01-06"),
+])
+def test_rooms_that_are_empty_now(day, status, available_from):
+    room = parse(rooms=ROOMS.replace("2027/01/27", day))["rooms"][0]
+    assert (room["status"], room["available_from"]) == (status, available_from)
+
+
 def test_floor_area_range_says_nothing_about_a_room():
     assert parse(DETAIL.replace("8.4㎡", "7.0～8.4㎡"))["rooms"][1]["size_m2"] is None
 

@@ -25,6 +25,7 @@ import time
 import unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,7 @@ XROSS_URL = "https://x-house.co.jp"
 ID_OFFSET = 100_000  # Xross ids share the site's /{kind}/{id}/ routes with Oakhouse ids
 DETAIL_CACHE = CACHE_DIR / "xross" / "detail"
 ROOMS_CACHE = CACHE_DIR / "xross" / "rooms"
+NOTICE_D = 7  # days between applying and moving in: rooms that are empty now have the date a week from today
 ROOMS_INTERVAL_S = 2.1  # /ajax/load_more_rooms allows 30 requests/minute per IP; stay just under it
 
 _PATH_RE = re.compile(r"<loc>https://x-house\.co\.jp/(sharehouse/([a-z-]+)/city/([a-z-]+)/xross-(\d+))/</loc>")
@@ -387,7 +389,8 @@ def _room_status(info: str) -> tuple[str, str | None]:
     m = _DATE_RE.search(info)
     if m:
         when = "-".join(m.groups())
-        return ("available" if when <= today() else "soon"), when
+        soonest = (date.fromisoformat(today()) + timedelta(days=NOTICE_D)).isoformat()
+        return ("soon", when) if when > soonest else ("available", None)
     if "No vacancy" in info or not info:
         return "full", None
     return "available", None
