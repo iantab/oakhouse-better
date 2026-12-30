@@ -31,6 +31,17 @@ describe('similarNearby', () => {
     const index = listings([{}, {}], [north(1), { rc: 'dorm' }], [north(2), { rc: null }], [north(3), {}]);
     expect(ids(index)).toEqual([4]);
   });
+  it('keeps standard leases apart from furnished apartments, also those in a social residence', () => {
+    const home = { rc: null };
+    const index = listings(
+      [{ c: 'SOCIAL RESIDENCE' }, home],
+      [{ c: 'APARTMENT', ...north(1) }, home],
+      [{ c: 'FURNISHED APARTMENT', ...north(2) }, home],
+      [{ c: 'HOTEL STAY', ...north(3) }, home],
+      [{ c: 'SOCIAL RESIDENCE', ...north(4) }, home],
+    );
+    expect(ids(index)).toEqual([3, 5]);
+  });
   it("allows prices up to 20% outside the building's own", () => {
     const index = listings([{}, { t: 50000 }, { t: 70000 }], [north(1), { t: 39000 }], [north(2), { t: 41000 }], [north(3), { t: 83000 }, { t: 90000 }], [north(4), { t: 85000 }]);
     expect(similarNearby(index, 1).map((s) => [s.p.id, s.rooms, s.from])).toEqual([[3, 1, 41000], [4, 1, 83000]]);
@@ -39,18 +50,31 @@ describe('similarNearby', () => {
     const index = listings([{}, { t: 30000, rc: 'dorm' }, { t: 90000 }], [north(1), { t: 90000, rc: 'dorm' }], [north(2), { t: 30000 }]);
     expect(ids(index)).toEqual([]);
   });
-  it('suggests women-only rooms only next to other women-only rooms', () => {
+  it('suggests women-only rooms only when that is all this building has', () => {
     const women = [north(1), { am: [0] }] as Listing;
-    expect(ids(listings([{}, {}], women))).toEqual([]);
-    expect(ids(listings([{}, {}, { am: [0] }], women))).toEqual([2]);
+    expect(ids(listings([{}, {}, { am: [0] }], women))).toEqual([]);
     expect(ids(listings([{}, { am: [1] }], women))).toEqual([]);
+    expect(ids(listings([{}, { am: [0] }], women))).toEqual([2]);
+    expect(ids(listings([{}, { am: [0] }], [north(1), {}]))).toEqual([2]);
+    // The dorm beds here are for everyone, but the private rooms aren't
+    expect(ids(listings([{}, { am: [0] }, { rc: 'dorm', t: 30000 }], women))).toEqual([2]);
   });
-  it('goes by the ward or city when a building has no place on the map', () => {
+  it('says when the first room comes free, up to two months ahead', () => {
+    const soon = (d: string | null) => ({ s: 's' as const, d });
+    const free = (...rooms: Partial<IndexUnit>[]) => similarNearby(listings([{}, {}], [north(1), ...rooms]), 1).map((s) => [s.rooms, s.free]);
+    expect(free(soon('2027-02-01'), {})).toEqual([[2, null]]);
+    expect(free(soon('2027-02-01'), soon('2027-01-10'), soon(null))).toEqual([[3, '2027-01-10']]);
+    expect(free(soon(null))).toEqual([[1, '']]);
+    expect(free(soon('2027-02-27'), soon('2027-02-28'))).toEqual([[1, '2027-02-27']]);
+    expect(free(soon('2027-08-23'))).toEqual([]);
+  });
+  it('goes by the ward when a building has no place on the map', () => {
     const nowhere = { lat: null, lng: null };
     const elsewhere = { a: ['tokyo', 'shibuya-meguro', 'meguro'] };
     expect(similarNearby(listings([nowhere, {}], [north(1), {}], [{ ...north(1), ...elsewhere }, {}]), 1)).toMatchObject([{ p: { id: 2 }, km: null }]);
     expect(ids(listings([{}, {}], [nowhere, {}], [{ ...nowhere, ...elsewhere }, {}], [north(4), {}]))).toEqual([4, 2]);
-    expect(ids(listings([{ ...nowhere, a: [] }, {}], [{ ...nowhere, a: [] }, {}]))).toEqual([]);
+    // A whole city is too big to be nearby
+    for (const a of [[], ['kanagawa', 'yokohama']]) expect(ids(listings([{ ...nowhere, a }, {}], [{ ...nowhere, a }, {}]))).toEqual([]);
   });
   it('has nothing for a building without prices or a match', () => {
     expect(ids(listings([{}, { t: null, r: null }], [north(1), {}]))).toEqual([]);

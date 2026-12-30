@@ -20,11 +20,11 @@ const similar = similarNearby(getData().index, Astro.props.building);
     <section class="card">
       <header>
         <h2>Similar rooms nearby</h2>
-        <p>Free now or soon, at about the same price.</p>
+        <p>The same kind of room at about the same price, free now or within two months.</p>
       </header>
       <section>
         <ul class="grid gap-3 sm:grid-cols-2">
-          {similar.map(({ p, km, rooms, from }) => {
+          {similar.map(({ p, km, rooms, from, free }) => {
             const [station] = byWalk(p);
             return (
               <li>
@@ -35,8 +35,9 @@ const similar = similarNearby(getData().index, Astro.props.building);
                     <strong class="tabular-nums">{yen(from)}</strong>
                     <span class="text-muted-foreground"> / month{rooms > 1 && ' and up'} · {plural(rooms, 'room')}</span>
                   </span>
+                  {free != null && <span class="text-xs text-muted-foreground">{free ? `Free from ${free}` : 'Free soon'}</span>}
                   <span class="meta">
-                    <Fragment set:html={icon('pin', 14)} /> {km != null ? `${distanceLabel(km)} away` : `In ${p.w ?? 'the same area'}`}
+                    <Fragment set:html={icon('pin', 14)} /> {km != null ? `${distanceLabel(km)} away` : `In ${p.w}`}
                     {station?.[1] != null && ` · ${station[0]} ${station[1]} min walk`}
                   </span>
                 </a>

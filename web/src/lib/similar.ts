@@ -1,26 +1,32 @@
 // "Similar rooms nearby" on a building's page.
-import { price } from './filter';
+import { price, typeOf } from './filter';
 import type { IndexProperty, IndexUnit, SearchIndex } from './types';
 
 const MAX_KM = 5;
 /** How far a price can be outside the building's own price range: 20%. */
 const PRICE_MARGIN = 0.2;
+/** Rooms that come free later than this are left out. */
+const MAX_WAIT_DAYS = 60;
 
 export interface SimilarBuilding {
   p: IndexProperty;
-  /** Distance as the crow flies; null when one of the two has no place on the map, but they share a ward or city. */
+  /** Distance as the crow flies; null when one of the two has no place on the map, but they share a ward. */
   km: number | null;
   /** How many of its rooms are similar and free now or soon, and the lowest monthly price among those. */
   rooms: number;
   from: number;
+  /** When the first of them comes free: null for now, '' when the operator only says soon. */
+  free: string | null;
 }
 
 interface Room {
-  /** Private room, dorm… for share houses; everything else is a whole home. */
+  /** Private room, dorm… in a share house; otherwise what sort of home (see typeOf). */
   kind: string;
   price: number;
   /** Who can rent it, when not everyone. */
   only: 'w' | 'm' | null;
+  /** As in SimilarBuilding. */
+  free: string | null;
 }
 
 interface Listed {
@@ -38,14 +44,18 @@ function listed(index: SearchIndex) {
     const women = index.amenities.indexOf('women_only');
     const men = index.amenities.indexOf('men_only');
     const only = (u: IndexUnit) => (u.am.includes(women) ? 'w' : u.am.includes(men) ? 'm' : null);
+    const latest = new Date(Date.parse(index.updated) + MAX_WAIT_DAYS * 86_400_000).toISOString().slice(0, 10);
     byId = new Map(index.properties.map((p) => [p.id, { p, all: [], open: [] }]));
     for (const u of index.units) {
       const monthly = price(u);
       const building = byId.get(u.p);
       if (monthly == null || !building) continue;
-      const room: Room = { kind: u.rc ?? 'home', price: monthly, only: only(u) };
+      const type = typeOf(building.p, u);
+      // The apartments in share houses and social residences are let furnished on flexible terms, like flexapt
+      const kind = u.rc ?? (type === 'share' || type === 'social' ? 'flexapt' : type);
+      const room: Room = { kind, price: monthly, only: only(u), free: u.s === 's' ? (u.d ?? '') : null };
       building.all.push(room);
-      if (u.s !== 'f') building.open.push(room);
+      if (u.s !== 'f' && (room.free ?? '') <= latest) building.open.push(room);
     }
     listings.set(index, byId);
   }
@@ -73,18 +83,27 @@ export function similarNearby(index: SearchIndex, id: number, limit = 4): Simila
   const similar = (r: Room) => {
     const range = ranges.get(r.kind);
     if (!range || r.price < range.min * (1 - PRICE_MARGIN) || r.price > range.max * (1 + PRICE_MARGIN)) return false;
-    // Women-only rooms are no use to everyone, unless this building has them too
-    return !r.only || here.all.some((own) => own.only === r.only);
+    // Not everyone looking at this building can rent a women-only room, unless its own rooms are women-only
+    return !r.only || here.all.every((own) => own.kind !== r.kind || own.only === r.only);
   };
 
-  const area = here.p.a.join('/');
+  // Prefecture, region and ward; outside Tokyo a path stops at the city, which is too big to be nearby
+  const ward = here.p.a.length === 3 ? here.p.a.join('/') : null;
   const found: SimilarBuilding[] = [];
   for (const { p, open } of buildings.values()) {
     if (p.id === id || !open.length) continue;
     const km = distance(here.p, p);
-    if (km == null ? !area || p.a.join('/') !== area : km > MAX_KM) continue;
-    const prices = open.filter(similar).map((r) => r.price);
-    if (prices.length) found.push({ p, km, rooms: prices.length, from: Math.min(...prices) });
+    if (km == null ? p.a.join('/') !== ward : km > MAX_KM) continue;
+    const rooms = open.filter(similar);
+    if (!rooms.length) continue;
+    const waits = rooms.map((r) => r.free);
+    found.push({
+      p,
+      km,
+      rooms: rooms.length,
+      from: Math.min(...rooms.map((r) => r.price)),
+      free: waits.includes(null) ? null : (waits.filter(Boolean).sort()[0] ?? ''),
+    });
   }
   const far = (s: SimilarBuilding) => s.km ?? MAX_KM;
   return found.sort((a, b) => far(a) - far(b) || a.from - b.from).slice(0, limit);
