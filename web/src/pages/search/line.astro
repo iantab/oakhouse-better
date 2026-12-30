@@ -6,7 +6,7 @@ import { linesWithListings } from '../../lib/data';
 import { num } from '../../lib/format';
 
 const base = import.meta.env.BASE_URL;
-const lines = linesWithListings(20);
+const lines = linesWithListings();
 const byOperator = new Map<string, typeof lines>();
 for (const l of lines) {
   const op = l.operator ?? 'Other';

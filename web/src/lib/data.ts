@@ -3,6 +3,7 @@
 // run `npm run data:pull` or the scraper to get real listings.
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { listedStations } from './stations';
 import type { AreaNode, Amenity, Building, Line, Meta, SearchIndex, Station } from './types';
 
 const DATA_DIR = join(process.cwd(), 'src', 'data');
@@ -64,49 +65,13 @@ export function getData() {
   return cache;
 }
 
-export interface LineStation {
-  ids: number[];
-  name: string;
-  properties: number;
-  units: number;
-}
-
 /** Lines that have at least one property within walking distance, with those stations. */
-export function linesWithListings(maxWalk = 20) {
+export function linesWithListings() {
   const { index, lines } = getData();
-  const unitCounts = new Map<number, number>();
-  for (const u of index.units) unitCounts.set(u.p, (unitCounts.get(u.p) ?? 0) + 1);
-  const byLine = new Map<string, Map<string, LineStation>>();
-  for (const p of index.properties) {
-    // Only OSM-matched stations carry line ids; operator-listed fallbacks have none
-    for (const [name, walk, lineIds, osmIds] of p.st) {
-      if (walk == null || walk > maxWalk) continue;
-      for (const lineId of lineIds) {
-        const stations = byLine.get(lineId) ?? new Map<string, LineStation>();
-        byLine.set(lineId, stations);
-        const entry = stations.get(name) ?? { ids: [], name, properties: 0, units: 0 };
-        entry.ids = [...new Set([...entry.ids, ...osmIds])];
-        entry.properties += 1;
-        entry.units += unitCounts.get(p.id) ?? 0;
-        stations.set(name, entry);
-      }
-    }
-  }
-  // A station needs the same ids (the picker's value for it) under each of its lines, but listings on
-  // different sides of a big station reach different parts of it, so share them between its entries
-  const shared = new Map<string, Set<number>>();
-  const entries = [...byLine.values()].flatMap((stations) => [...stations.values()]);
-  for (const s of entries) {
-    const known = new Set(s.ids.flatMap((id) => [...(shared.get(`${s.name}|${id}`) ?? [id])]));
-    for (const id of known) shared.set(`${s.name}|${id}`, known);
-  }
-  for (const s of entries) s.ids = [...shared.get(`${s.name}|${s.ids[0]}`)!].sort((a, b) => a - b);
+  const stations = listedStations(index);
   return lines
-    .filter((l) => byLine.has(l.id))
-    .map((l) => ({
-      ...l,
-      stations: [...byLine.get(l.id)!.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    }))
+    .map((l) => ({ ...l, stations: stations.filter((s) => s.lines.has(l.id)) }))
+    .filter((l) => l.stations.length)
     .sort((a, b) => (a.operator ?? '').localeCompare(b.operator ?? '') || a.name.localeCompare(b.name));
 }
 
