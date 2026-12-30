@@ -185,8 +185,8 @@ def move_out_fee(p: dict[str, Any]) -> int | None:
         # Only when that is all it says: "Free under 1 year, otherwise 1 month of rent" is a fee we can't read
         return 0 if re.fullmatch(r"\W*(?:(?:free|of charge|no charge|no fee|none)\b\W*)+", text, re.I) else None
     fee = _amount(text)
-    other = _AMOUNT_RE.search(text, m.end())  # a tax note after a second amount is about that one: "¥55,000 (50,000 yen + tax)"
-    note = text[: m.start()] + text[m.end() : other.start() if other else None]
+    # A tax note after a second amount is about that one: "¥55,000 (50,000 yen + tax)"
+    note = text[: m.start()] + re.split(r"\d[\d,]{3,}", text[m.end():])[0]
     return round(fee * 1.1) if _PLUS_TAX_RE.search(note) else fee
 
 
