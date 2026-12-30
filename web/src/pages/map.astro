@@ -57,10 +57,10 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
 
 <script>
   import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
-  import { loadIndex, parseQuery, search } from '../lib/filter';
+  import { hasLocation, loadIndex, parseQuery, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
   import { plural } from '../lib/format';
-  import { createMap, hasLocation, type BuildingMap } from '../lib/map';
+  import type { BuildingMap } from '../lib/map';
 
   const base = import.meta.env.BASE_URL;
   const form = document.getElementById('filter-form') as HTMLFormElement;
@@ -69,14 +69,20 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   const lines = new Map(Object.entries(JSON.parse(form.dataset.lines ?? '{}')) as [string, string][]);
   setupFilterForm(form, initial);
 
-  const canvas = document.getElementById('map')!;
+  // The map library is big, so it loads on its own: the filters, count and List link work without waiting for it
   let map: BuildingMap | null = null;
-  try {
-    map = createMap(canvas, base);
-  } catch (err) {
-    // No WebGL (hardware acceleration off, an old device): the filters and the list still work
-    canvas.innerHTML = '<p class="p-6 text-sm text-muted-foreground">Your browser couldn\'t start the map. Use <strong>List</strong> above to see the same listings.</p>';
-    console.error(err);
+  let shown: { groups: Group[]; stay: number | null } = { groups: [], stay: null };
+  async function startMap() {
+    const canvas = document.getElementById('map')!;
+    try {
+      const { createMap } = await import('../lib/map');
+      map = createMap(canvas, base);
+      map.setGroups(shown.groups, shown.stay);
+    } catch (err) {
+      // No WebGL (hardware acceleration off, an old device), or the download failed
+      canvas.innerHTML = '<p class="p-6 text-sm text-muted-foreground">The map couldn\'t start in your browser. Use <strong>List</strong> above to see the same listings.</p>';
+      console.error(err);
+    }
   }
   const indexP = loadIndex(base);
 
@@ -88,7 +94,8 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
       const index = await indexP;
       const q = parseQuery(params);
       const { groups, unitCount } = search(index, q);
-      map?.setGroups(groups);
+      shown = { groups, stay: q.stay };
+      map?.setGroups(groups, q.stay);
       count.textContent = `${plural(unitCount, 'room')} in ${plural(groups.length, 'building')}`;
       const unplaced = groups.filter((g) => !hasLocation(g.prop)).length;
       document.getElementById('unplaced')!.hidden = !unplaced;
@@ -119,4 +126,5 @@ const lineNames = Object.fromEntries(getData().lines.map((l) => [l.id, l.name]))
   });
 
   update(initial);
+  startMap();
 </script>

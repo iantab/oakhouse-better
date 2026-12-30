@@ -3,7 +3,9 @@
 // URL by syncFormFromUrl() in lib/form.ts; area/station/line picks are carried as hidden inputs.
 // Each checkbox's [data-count] shows how many rooms it would give (showFacets() in lib/facets.ts).
 import { getData } from '../lib/data';
+import { STAYS } from '../lib/cost';
 import { OPERATORS, typeOf } from '../lib/filter';
+import { plural } from '../lib/format';
 import Chevron from './Chevron.astro';
 
 interface Props {
@@ -50,6 +52,14 @@ const ages = [5, 10, 15, 20, 25, 30];
         <label class="label"><input class="input" type="checkbox" name="am" value={a!.key} /> {a!.label} <span class="count" data-count></span></label>
       ))}
     </div>
+  </fieldset>
+
+  <fieldset class="fieldset">
+    <legend>Length of stay <span class="font-normal text-muted-foreground">(shows the total cost)</span></legend>
+    <select class="select w-fit" name="stay" aria-label="Length of stay">
+      <option value="">Not set</option>
+      {STAYS.map((m) => <option value={m}>{plural(m, 'month')}</option>)}
+    </select>
   </fieldset>
 
   <fieldset class="fieldset">

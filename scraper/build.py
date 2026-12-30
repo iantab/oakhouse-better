@@ -163,6 +163,33 @@ def room_class(room_type: str | None) -> str | None:
     return None
 
 
+_AMOUNT_RE = re.compile(r"[¥￥]\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:yen|円)", re.I)
+_PLUS_TAX_RE = re.compile(r"exclud\w* tax|tax exclud|tax not incl|plus tax|\+\s*tax|税別", re.I)
+
+
+def _amount(text: str) -> int | None:
+    """A yen amount in free text ("¥55,000 (tax incl.)", "50,000 yen"); None for anything else ("1 month of rent")."""
+    m = _AMOUNT_RE.search(text)
+    return int((m.group(1) or m.group(2)).replace(",", "")) if m else None
+
+
+def initial_cost(r: dict[str, Any]) -> int | None:
+    """What brokered apartments cost up front, by Oakhouse's own estimate: first month, key money, deposit, agent and
+    guarantor fees… ("¥413,700 ※）Estimate based on a contract date of the first day of the month.")."""
+    return _amount((r.get("fees") or {}).get("Estimated initial cost", ""))
+
+
+def move_out_fee(p: dict[str, Any]) -> int | None:
+    """Xross House charges for moving out: "¥55,000 (tax incl.)", or "50,000 yen(Excluding tax)"."""
+    text = p["building"].get("Cancellation fee (moving out fee)", "")
+    m = _AMOUNT_RE.search(text)
+    if not m:
+        return 0 if re.search(r"\b(free|no charge|no fee|none)\b", text, re.I) else None
+    fee = _amount(text)
+    note = re.split(r"\d", text[m.end():])[0]  # what follows this amount, not a second one ("¥55,000 (50,000 yen + tax)")
+    return round(fee * 1.1) if _PLUS_TAX_RE.search(note) else fee
+
+
 def unit_url(p: dict[str, Any], r: dict[str, Any]) -> str:
     """Where a unit's row links: its own page or anchor when the operator has one, else the building page.
     Oakhouse room rows are <tr id="10063"> (our room id); brokered-apartment cards have no anchor."""
@@ -210,7 +237,7 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
         rooms.append({k: v for k, v in {
             "id": r["id"], "number": r["number"], "status": r["status"], "from": r["available_from"],
             "rent": r["rent"], "maint": r["maintenance"], "total": r["monthly_total"], "fee": r["contract_fee"],
-            "since": r["free_since"], "was": r["price_before"],
+            "initial": r["initial_cost"], "since": r["free_since"], "was": r["price_before"],
             "size": r["size_m2"], "floor": r["floor"], "type": r["room_type"], "plan": r.get("floor_plan"),
             "occ": r.get("max_occupancy"),
             "gender": "women" if "women_only" in keys else "men" if "men_only" in keys else None,
@@ -225,6 +252,7 @@ def building_record(p: dict[str, Any], groups: dict[str, str], year_now: int) ->
         "prefecture": p["prefecture"], "region": p["region"], "ward": p["ward"], "area": p["area_path"],
         "lat": p["lat"], "lng": p["lng"],
         "ext": p["url"] if op == "oakhouse" else None,  # Xross rooms each have their own page
+        "move_out": p["move_out_fee"],
         "stations": stations, "structure": p["structure"], "built": built,
         "facts": [[k, _clip(v)] for k, v in facts if v], "terms": [_clip(t, 80) for t in terms],
         "discounts": [_clip(d, 80) for d in p["discounts"]],
@@ -367,6 +395,7 @@ def process_stage(args: argparse.Namespace) -> None:
                 unit_counts[p["id"]] = len(p["rooms"])
                 p["amenities"] = sorted(building | contract)
                 p["structure"] = am.structure(p)
+                p["move_out_fee"] = move_out_fee(p)
                 if op == "oakhouse" and p["kind"] == "apartment" and am.is_oakhouse_lease(p):
                     p["category"] = "OAKHOUSE APARTMENT"  # month-to-month, flat contract fee
                 index_props.append({
@@ -374,6 +403,7 @@ def process_stage(args: argparse.Namespace) -> None:
                     "a": p["area_path"], "w": p["ward"], "lat": p["lat"], "lng": p["lng"],
                     **({"h": p["url"]} if op == "oakhouse" else {}),  # Xross rooms each have their own page
                     "b": p["structure"], "y": am.built_year(p, year_now),
+                    **({"mo": p["move_out_fee"]} if p["move_out_fee"] else {}),
                     # nearest stations: [station name, walk minutes, [line ids], [osm node ids]]
                     "st": [[s["name"], s["walk_min"], s["lines"], s["ids"]] for s in p["stations"]]
                           or [[name, walk, [], []] for name, walk in _dedupe_stations(p["operator_stations"])],
@@ -383,13 +413,15 @@ def process_stage(args: argparse.Namespace) -> None:
                             am.unit_amenities(p, r, building, contract))
                     r["amenities"] = sorted(keys)
                     r["floor"] = am.floor_number(r)
+                    r["initial_cost"] = initial_cost(r)
                     index_units.append({
                         "p": p["id"], "u": r["id"], "n": r["number"], "s": r["status"][0],
                         "d": r["available_from"], "r": r["rent"], "t": r["monthly_total"],
                         "sz": r["size_m2"], "f": r["floor"], "rt": r["room_type"], "rc": room_class(r["room_type"]),
                         "am": sorted(amenity_index[k] for k in keys), "l": unit_url(p, r),
-                        **({"fs": r["free_since"]} if r["free_since"] else {}),
-                        **({"pd": r["price_before"]} if r["price_before"] else {}),
+                        # One-time costs, when it became free and the price before a drop: each left out when unknown
+                        **{k: v for k, v in (("fe", r["contract_fee"]), ("ic", r["initial_cost"]),
+                                             ("fs", r["free_since"]), ("pd", r["price_before"])) if v is not None},
                     })
             for operator in OPERATORS:
                 _summary(operator, [p for p in props if p["operator"] == operator])

@@ -85,14 +85,22 @@ export function linesWithListings(maxWalk = 20) {
         const stations = byLine.get(lineId) ?? new Map<string, LineStation>();
         byLine.set(lineId, stations);
         const entry = stations.get(name) ?? { ids: [], name, properties: 0, units: 0 };
-        // Sorted, so a station has the same ids (and picker value) under each of its lines
-        entry.ids = [...new Set([...entry.ids, ...osmIds])].sort((a, b) => a - b);
+        entry.ids = [...new Set([...entry.ids, ...osmIds])];
         entry.properties += 1;
         entry.units += unitCounts.get(p.id) ?? 0;
         stations.set(name, entry);
       }
     }
   }
+  // A station needs the same ids (the picker's value for it) under each of its lines, but listings on
+  // different sides of a big station reach different parts of it, so share them between its entries
+  const shared = new Map<string, Set<number>>();
+  const entries = [...byLine.values()].flatMap((stations) => [...stations.values()]);
+  for (const s of entries) {
+    const known = new Set(s.ids.flatMap((id) => [...(shared.get(`${s.name}|${id}`) ?? [id])]));
+    for (const id of known) shared.set(`${s.name}|${id}`, known);
+  }
+  for (const s of entries) s.ids = [...shared.get(`${s.name}|${s.ids[0]}`)!].sort((a, b) => a - b);
   return lines
     .filter((l) => byLine.has(l.id))
     .map((l) => ({

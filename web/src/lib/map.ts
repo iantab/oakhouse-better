@@ -5,10 +5,10 @@ import type { Feature, FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 can't find its worker inside a bundle; Vite emits it as a file and gives us the URL
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { categoryLabel, OPERATORS, price, type Group } from './filter';
+import { unitCost } from './cost';
+import { categoryLabel, hasLocation, OPERATORS, price, type Group } from './filter';
 import { esc, plural, yen } from './format';
 import { icon } from './icons';
-import type { IndexProperty } from './types';
 
 setWorkerUrl(workerUrl);
 
@@ -31,15 +31,14 @@ const WARD_CLASSES = ['city', 'town', 'village'];
 type Theme = 'light' | 'dark';
 const theme = (): Theme => (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
 
-/** Whether the map can show a building (the scraper doesn't find coordinates for every address). */
-export const hasLocation = (p: IndexProperty): p is IndexProperty & { lat: number; lng: number } => p.lat != null && p.lng != null;
-
-export function toGeoJSON(groups: Group[], base: string): FeatureCollection<Point> {
+export function toGeoJSON(groups: Group[], base: string, stay: number | null = null): FeatureCollection<Point> {
   const features: Feature<Point>[] = [];
   for (const g of groups) {
     const p = g.prop;
     if (!hasLocation(p)) continue;
     const prices = g.units.map(price).filter((n): n is number => n != null);
+    const totals = stay ? g.units.map((u) => unitCost(p, u, stay)).filter((c) => c != null) : [];
+    const cheapest = totals.length ? totals.reduce((a, b) => (b.total < a.total ? b : a)) : null;
     features.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
@@ -50,8 +49,9 @@ export function toGeoJSON(groups: Group[], base: string): FeatureCollection<Poin
         kind: `${categoryLabel(p.c)} · ${OPERATORS[p.o].name}`,
         rooms: g.units.length,
         from: prices.length ? Math.min(...prices) : null,
+        total: cheapest && stay ? `${yen(cheapest.total)}${cheapest.partial ? '+' : ''} for ${plural(stay, 'month')}` : '',
         station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${p.st[0][1]} min walk` : ''}` : '',
-        href: `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/`,
+        href: `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/${stay ? `?stay=${stay}` : ''}`,
         maps: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`,
       },
     });
@@ -67,6 +67,7 @@ function popupHtml(f: MapGeoJSONFeature) {
       <p class="text-xs text-muted-foreground">${esc(p.kind)}</p>
       <h3 class="font-semibold leading-snug">${esc(p.name)}</h3>
       <p class="text-sm">${plural(rooms, 'matching room')}${p.from != null && p.from !== '' ? ` · from <strong>${yen(Number(p.from))}</strong>` : ''}</p>
+      ${p.total ? `<p class="text-sm">from <strong>${esc(p.total)}</strong></p>` : ''}
       ${p.station ? `<p class="text-xs text-muted-foreground">${esc(p.station)}</p>` : ''}
       <a class="btn w-full" data-size="sm" href="${esc(p.href)}">View building →</a>
       <a class="btn w-full" data-size="sm" data-variant="outline" href="${esc(p.maps)}" target="_blank" rel="noopener">Show on Google Maps${icon('ext', 12, 'ext-icon')}</a>
@@ -155,7 +156,8 @@ function addLayers(map: MapLibre, data: FeatureCollection) {
 }
 
 export interface BuildingMap {
-  setGroups(groups: Group[]): void;
+  /** Show these buildings; `stay` (months) adds what that long costs to the popups. */
+  setGroups(groups: Group[], stay?: number | null): void;
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
@@ -222,9 +224,9 @@ export function createMap(container: HTMLElement, base: string): BuildingMap {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   return {
-    setGroups(groups) {
+    setGroups(groups, stay) {
       popup?.remove(); // its building may no longer match
-      data = toGeoJSON(groups, base);
+      data = toGeoJSON(groups, base, stay);
       if (ready) map.getSource<GeoJSONSource>(SOURCE)?.setData(data);
       fit();
     },

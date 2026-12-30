@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
+import { COST_NOTE, stayCost, STAYS } from '../../lib/cost';
 import { categoryLabel, isNew, OPERATORS } from '../../lib/filter';
 import { dropLabel, plural, roomName, yen } from '../../lib/format';
 import { icon } from '../../lib/icons';
@@ -41,6 +42,9 @@ const hideFull = open.length > 0 && open.length < rooms.length;
 const allFull = open.length === 0;
 const hasFloor = rooms.some((r) => r.floor != null);
 const hasSize = rooms.some((r) => r.size != null);
+
+const columns = 4 + (hasSize ? 1 : 0) + (hasFloor ? 1 : 0);
+const upfront = (r: BuildingRoom) => stayCost({ monthly: r.total ?? r.rent, fee: r.fee, initial: r.initial }, 1)?.upfront;
 
 const mapsUrl = b.lat != null ? `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}` : null;
 const embedUrl = b.lat != null ? `https://maps.google.com/maps?q=${b.lat},${b.lng}&z=16&output=embed&hl=en` : null;
@@ -131,22 +135,34 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
               Each room opens on {op.site}, with photos and full details.
             </p>
           </div>
-          {
-            hideFull && (
-              <label class="label text-sm">
-                <input class="input" type="checkbox" id="show-full" /> Show full rooms
-              </label>
-            )
-          }
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {
+              hideFull && (
+                <label class="label text-sm">
+                  <input class="input" type="checkbox" id="show-full" /> Show full rooms
+                </label>
+              )
+            }
+            {/* Filled in by the script below, which adds a column with the total */}
+            <div class="flex items-center gap-2">
+              <label class="label text-sm" for="stay">Total cost for</label>
+              <select class="select" id="stay">
+                <option value="">a stay of…</option>
+                {STAYS.map((m) => <option value={m}>{plural(m, 'month')}</option>)}
+              </select>
+            </div>
+          </div>
         </header>
         <section>
+          <p class="mb-3 text-sm text-muted-foreground" id="cost-note" hidden>{COST_NOTE}</p>
           <div class="table-container">
-            <table class="table room-table">
+            <table class="table room-table" id="rooms" data-move-out={b.move_out}>
               <thead>
                 <tr>
                   <th>Status</th>
                   <th>Room</th>
                   <th class="num">Monthly</th>
+                  <th class="num" data-stay hidden></th>
                   {hasSize && <th class="num">Size</th>}
                   {hasFloor && <th class="num">Floor</th>}
                   <th class="opt">Type</th>
@@ -175,13 +191,14 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                           <div class="text-xs text-muted-foreground">rent {yen(r.rent)} + {yen(r.maint)}</div>
                         )}
                       </td>
+                      <td class="num" data-stay data-monthly={r.total ?? r.rent} data-fee={r.fee} data-initial={r.initial} hidden></td>
                       {hasSize && <td class="num">{r.size != null ? `${r.size}㎡` : '—'}</td>}
                       {hasFloor && <td class="num">{r.floor != null ? `${r.floor}F` : '—'}</td>}
                       <td class="opt">{r.type ?? ''}</td>
                     </tr>
                     {roomDetails(r) && (
                       <tr class="room-more">
-                        <td colspan={4 + (hasSize ? 1 : 0) + (hasFloor ? 1 : 0)}>
+                        <td colspan={columns}>
                           <details>
                             <summary>Room details</summary>
                             <div class="room-detail">
@@ -190,6 +207,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                                   {r.plan && (<><dt>Floor plan</dt><dd>{r.plan}</dd></>)}
                                   {r.occ && (<><dt>Max occupancy</dt><dd>{r.occ} {r.occ === 1 ? 'person' : 'people'}</dd></>)}
                                   {r.fee != null && (<><dt>Contract fee</dt><dd>{yen(r.fee)}</dd></>)}
+                                  {r.fee != null && upfront(r) != null && (<><dt>Upfront cost</dt><dd>{yen(upfront(r))} (contract fee and first month)</dd></>)}
                                 </dl>
                               )}
                               {!!r.am?.length && (
@@ -303,3 +321,38 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
     </aside>
   </div>
 </Base>
+
+<script>
+  // "Total cost for 6 months": a column worked out from each room's price and fees. The choice is in the
+  // address (results and map links pass theirs on), so a shared link shows the same.
+  import { costHtml, stayCost, STAYS } from '../../lib/cost';
+  import { plural } from '../../lib/format';
+
+  const select = document.getElementById('stay') as HTMLSelectElement;
+  const table = document.getElementById('rooms') as HTMLTableElement;
+  const number = (v: string | undefined) => (v == null ? null : Number(v));
+  const columns = table.querySelector<HTMLTableCellElement>('.room-more td')?.colSpan;
+
+  function show(months: number | null) {
+    for (const cell of table.querySelectorAll<HTMLElement>('[data-stay]')) {
+      cell.hidden = !months;
+      if (!months) continue;
+      const { monthly, fee, initial } = cell.dataset;
+      if (cell.tagName === 'TH') cell.textContent = plural(months, 'month');
+      else {
+        const moveOut = number(table.dataset.moveOut);
+        cell.innerHTML = costHtml(stayCost({ monthly: number(monthly), fee: number(fee), initial: number(initial), moveOut }, months));
+      }
+    }
+    for (const td of table.querySelectorAll<HTMLTableCellElement>('.room-more td')) td.colSpan = columns! + (months ? 1 : 0);
+    document.getElementById('cost-note')!.hidden = !months;
+  }
+
+  const initial = Number(new URLSearchParams(location.search).get('stay'));
+  if (STAYS.includes(initial)) select.value = String(initial);
+  show(Number(select.value) || null);
+  select.addEventListener('change', () => {
+    history.replaceState(null, '', select.value ? `?stay=${select.value}` : location.pathname);
+    show(Number(select.value) || null);
+  });
+</script>
