@@ -59,6 +59,7 @@
   "steps.results": "3. Results",
   "areas.title": "Where do you want to live?",
   "areas.text": "Tick a whole prefecture or region, or open it to pick individual wards and cities. Numbers are rooms listed.",
+  "areas.open": "Areas in {place}",
   "areas.tokyo23": "Tokyo 23 wards",
   "areas.tokyoRest": "Rest of Tokyo (Tama area)",
   "areas.central": "Central",

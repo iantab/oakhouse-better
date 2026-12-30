@@ -59,6 +59,7 @@
   "steps.results": "3. 検索結果",
   "areas.title": "どこに住みたいですか？",
   "areas.text": "都道府県や地域をまとめて選ぶか、開いて市区町村を個別に選んでください。数字は掲載中の部屋数です。",
+  "areas.open": "{place}のエリア",
   "areas.tokyo23": "東京23区",
   "areas.tokyoRest": "東京23区以外（多摩地域）",
   "areas.central": "都心",
