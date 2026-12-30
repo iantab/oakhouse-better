@@ -125,7 +125,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     return `<article class="card prop-card" data-href="${page}">
       <header>
           <p class="kind">${esc(categoryLabel(p.c, t))} · ${t(op.name)}${p.w ? ` · ${esc(p.w)}` : ''}</p>
-          <h3><a href="${page}">${esc(p.n)}</a></h3>
+          <h2><a href="${page}">${esc(p.n)}</a></h2>
           ${st ? `<p class="meta">${icon('train', 14, 'meta-icon')}<span>${st}</span></p>` : ''}
           <p class="links">${p.h ? extLink(p.h, t('listings.viewOn', { site: op.site }), 'link') : ''}${maps ? ` ${extLink(maps, `${icon('pin', 14, 'meta-icon')}${t('listings.googleMaps')}`, 'link')}` : ''}</p>
         </header>

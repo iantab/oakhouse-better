@@ -8,7 +8,7 @@
   /* Room status colours (badges) */
   --available: oklch(0.55 0.19 41);
   --available-soft: oklch(0.96 0.03 55);
-  --soon: oklch(0.55 0.13 75);
+  --soon: oklch(0.52 0.12 75);
   --soon-soft: oklch(0.96 0.04 90);
 
   /* Room gender colours (badges) */
