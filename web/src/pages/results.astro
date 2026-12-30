@@ -73,10 +73,12 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
 <script>
   import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch } from '../lib/form';
   import { costHtml, unitCost } from '../lib/cost';
-  import { categoryLabel, DEFAULT_SORT, isNew, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
+  import { categoryLabel, DEFAULT_SORT, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
-  import { dropLabel, esc, plural, roomName, yen } from '../lib/format';
+  import { esc, plural, roomName, yen } from '../lib/format';
   import { icon } from '../lib/icons';
+  import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
+  import { roomKey, saveButton, syncSaved } from '../lib/shortlist';
   import type { IndexProperty, IndexUnit, SearchIndex } from '../lib/types';
 
   const base = import.meta.env.BASE_URL;
@@ -86,26 +88,17 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   const sortSel = document.getElementById('sort') as HTMLSelectElement;
   const lines = new Map(Object.entries(JSON.parse(form.dataset.lines ?? '{}')) as [string, string][]);
   const amenityLabels: Record<string, string> = JSON.parse(results.dataset.amenities ?? '{}');
-  const STATUS = { a: ['available', 'Available'], s: ['soon', 'Soon'], f: ['full', 'Full'] } as const;
   const UNITS_SHOWN = 5;
-  const EXT_ICON = icon('ext', 12, 'ext-icon');
-  /** Rooms open on the operator's own site (we only show facts, never their photos or text). */
-  const ext = (href: string, html: string, cls = '') =>
-    `<a ${cls ? `class="${cls}" ` : ''}href="${esc(href)}" target="_blank" rel="noopener">${html}${EXT_ICON}</a>`;
-  let updated = ''; // when the listings were collected; "new" counts back from here
   let stay: number | null = null; // length of stay, when picked: adds a column with its total cost
-  let genderIdx = { w: -1, m: -1 }; // positions of women_only / men_only in the index's amenity list
 
   const closeFilters = setupFilterForm(form, new URLSearchParams(location.search));
 
-  function unitRow(p: IndexProperty, u: IndexUnit, extra: boolean) {
-    const [cls, label] = STATUS[u.s];
-    const when = u.s === 's' && u.d ? `<div class="text-xs whitespace-nowrap text-muted-foreground">from ${esc(u.d)}</div>` : '';
-    const gender = u.am.includes(genderIdx.w) ? ['women', 'Women only'] : u.am.includes(genderIdx.m) ? ['men', 'Men only'] : null;
+  function unitRow(p: IndexProperty, u: IndexUnit, index: SearchIndex, extra: boolean) {
     return `<tr class="${u.s === 'f' ? 'is-full' : ''}"${extra ? ' data-extra hidden' : ''}>
-      <td><span class="badge status-${cls}">${label}</span>${isNew(u.fs, updated) ? ' <span class="badge is-new">New</span>' : ''}${when}</td>
-      <td>${ext(u.l, esc(roomName(u.n)), 'unit-link')}${gender ? `<div class="mt-1"><span class="badge gender-${gender[0]}">${gender[1]}</span></div>` : ''}</td>
-      <td class="num"><strong>${yen(price(u))}</strong>${u.pd ? `<div class="price-drop">${dropLabel(u.pd)}</div>` : ''}${u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
+      <td class="save">${saveButton(roomKey(p.id, u.u), u.n)}</td>
+      <td>${statusHtml(u, index.updated)}</td>
+      <td>${extLink(u.l, esc(roomName(u.n)), 'unit-link')}${genderHtml(u, index)}</td>
+      <td class="num">${monthlyHtml(u)}</td>
       ${stay ? `<td class="num">${costHtml(unitCost(p, u, stay))}</td>` : ''}
       <td class="num">${u.sz != null ? `${u.sz}㎡` : '—'}</td>
       <td class="num">${u.f != null ? `${u.f}F` : '—'}</td>
@@ -113,10 +106,10 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     </tr>`;
   }
 
-  function card(g: Group) {
+  function card(g: Group, index: SearchIndex) {
     const p = g.prop;
     const op = OPERATORS[p.o];
-    const page = `${base}${p.k === 'h' ? 'house' : 'apartment'}/${p.id}/${stay ? `?stay=${stay}` : ''}`;
+    const page = buildingUrl(base, p, stay);
     const maps = p.lat != null && p.lng != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : null;
     const st = p.st.slice(0, 3).map(([name, walk]) => `${esc(name)}${walk != null ? ` ${walk} min` : ''}`).join(' · ');
     const more = g.units.length - UNITS_SHOWN;
@@ -125,12 +118,12 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
           <p class="kind">${esc(categoryLabel(p.c))} · ${op.name}${p.w ? ` · ${esc(p.w)}` : ''}</p>
           <h3><a href="${page}">${esc(p.n)}</a></h3>
           ${st ? `<p class="meta">${icon('train', 14, 'meta-icon')}<span>${st}</span></p>` : ''}
-          <p class="links">${p.h ? ext(p.h, `View on ${op.site}`, 'link') : ''}${maps ? ` ${ext(maps, `${icon('pin', 14, 'meta-icon')}Show on Google Maps`, 'link')}` : ''}</p>
+          <p class="links">${p.h ? extLink(p.h, `View on ${op.site}`, 'link') : ''}${maps ? ` ${extLink(maps, `${icon('pin', 14, 'meta-icon')}Show on Google Maps`, 'link')}` : ''}</p>
         </header>
         <section>
           <div class="table-container"><table class="table">
-            <thead><tr><th>Status</th><th>Room</th><th class="num">Monthly</th>${stay ? `<th class="num">${plural(stay, 'month')}</th>` : ''}<th class="num">Size</th><th class="num">Floor</th><th class="opt">Type</th></tr></thead>
-            <tbody>${g.units.map((u, i) => unitRow(p, u, i >= UNITS_SHOWN)).join('')}</tbody>
+            <thead><tr><th class="save"><span class="sr-only">Save</span></th><th>Status</th><th>Room</th><th class="num">Monthly</th>${stay ? `<th class="num">${plural(stay, 'month')}</th>` : ''}<th class="num">Size</th><th class="num">Floor</th><th class="opt">Type</th></tr></thead>
+            <tbody>${g.units.map((u, i) => unitRow(p, u, index, i >= UNITS_SHOWN)).join('')}</tbody>
           </table></div>
         </section>
         ${more > 0 ? `<footer><button class="btn" data-variant="link" data-size="sm" type="button" data-more="${more}" aria-expanded="false">${moreLabel(more)}</button></footer>` : ''}
@@ -149,10 +142,8 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   function render(params: URLSearchParams, index: SearchIndex) {
     const q = parseQuery(params);
     const { groups, unitCount } = search(index, q);
-    updated = index.updated;
     stay = q.stay;
     document.getElementById('cost-note')!.hidden = !stay;
-    genderIdx = { w: index.amenities.indexOf('women_only'), m: index.amenities.indexOf('men_only') };
     const pages = Math.max(1, Math.ceil(groups.length / PAGE_SIZE));
     const page = Math.min(q.page, pages);
     const slice = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -167,8 +158,10 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
     ].join(' · ');
 
     results.innerHTML = slice.length
-      ? slice.map(card).join('')
+      ? slice.map((g) => card(g, index)).join('')
       : `<section class="empty border"><header><figure>${icon('search', 24)}</figure><h3>No rooms match</h3><p>Try widening the price range, removing a few must-haves, or ${q.by ? 'changing or clearing the move-in date' : 'ticking <strong>Full</strong> under Availability'}.</p></header></section>`;
+
+    syncSaved();
 
     pager.innerHTML =
       pages > 1

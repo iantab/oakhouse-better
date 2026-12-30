@@ -9,6 +9,7 @@ import { COST_NOTE, stayCost, STAYS } from '../../lib/cost';
 import { categoryLabel, isNew, OPERATORS } from '../../lib/filter';
 import { dropLabel, plural, roomName, yen } from '../../lib/format';
 import { icon } from '../../lib/icons';
+import { roomKey, saveButton } from '../../lib/shortlist';
 import type { Building, BuildingRoom } from '../../lib/types';
 
 export function getStaticPaths() {
@@ -43,7 +44,7 @@ const allFull = open.length === 0;
 const hasFloor = rooms.some((r) => r.floor != null);
 const hasSize = rooms.some((r) => r.size != null);
 
-const columns = 4 + (hasSize ? 1 : 0) + (hasFloor ? 1 : 0);
+const columns = 5 + (hasSize ? 1 : 0) + (hasFloor ? 1 : 0);
 const upfront = (r: BuildingRoom) => stayCost({ monthly: r.total ?? r.rent, fee: r.fee, initial: r.initial }, 1)?.upfront;
 
 const mapsUrl = b.lat != null ? `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}` : null;
@@ -159,6 +160,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
             <table class="table room-table" id="rooms" data-move-out={b.move_out}>
               <thead>
                 <tr>
+                  <th class="save"><span class="sr-only">Save</span></th>
                   <th>Status</th>
                   <th>Room</th>
                   <th class="num">Monthly</th>
@@ -172,6 +174,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                 rooms.map((r) => (
                   <tbody data-status={r.status} class={r.status === 'full' ? 'is-full' : undefined}>
                     <tr>
+                      <td class="save"><Fragment set:html={saveButton(roomKey(b.id, r.id), r.number)} /></td>
                       <td>
                         <span class={`badge status-${r.status}`}>{STATUS[r.status]}</span>
                         {isNew(r.since, meta.updated) && <>{' '}<span class="badge is-new">New</span></>}
