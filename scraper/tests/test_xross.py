@@ -24,7 +24,7 @@ def test_building():
     assert p["operator_stations"] == [{"station": "Ueno", "walk_min": 5}, {"station": "Inaricho", "walk_min": 9}]
     assert (am.structure(p), am.built_year(p, 2026)) == ("rc", 1977)
     assert p["building"]["Registration fee"] == "50,000 yen → 30,000 yen"  # the amount, not how to pay it
-    assert p["building"]["Contract Period"] == "You can stay for as short as one month."
+    assert p["building"]["Contract Period"] == "One-year fixed-term lease. You can move out early with one month's notice."
 
 
 @pytest.mark.parametrize("graph", ["null", '["x"]', '[{"@type": "Accommodation", "address": "Tokyo"}]', "not json"])
