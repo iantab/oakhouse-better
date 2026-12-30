@@ -18,3 +18,6 @@ export const roomName = (number: string) => (number === '-' ? 'Whole house' : nu
 
 /** Shown under a price that dropped recently. */
 export const dropLabel = (before: number) => `↓ was ${yen(before)}`;
+
+/** "3F", "B1F" for a basement, or an em dash when the floor isn't known. */
+export const floorLabel = (floor: number | null | undefined) => (floor ? (floor < 0 ? `B${-floor}F` : `${floor}F`) : '—');

@@ -23,14 +23,14 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
 from pathlib import Path
 from typing import Any
 
 import httpx
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
-from common import CACHE_DIR, PoliteClient, log, setup_logging
+import areas
+from common import CACHE_DIR, PoliteClient, log, setup_logging, today
 
 XROSS_URL = "https://x-house.co.jp"
 ID_OFFSET = 100_000  # Xross ids share the site's /{kind}/{id}/ routes with Oakhouse ids
@@ -47,19 +47,6 @@ _DATE_RE = re.compile(r"(\d{4})[/-](\d{2})[/-](\d{2})")
 _NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _AGE_RE = re.compile(r"(\d+)\s*to\s*(\d+)\s*years")
 _AP_RE = re.compile(r"^AP\d+\s+")
-
-# Oakhouse's area tree (prefecture → region → ward for Tokyo, prefecture → city elsewhere), so both
-# operators share one area picker. Tokyo cities Oakhouse has no region for go to the Tama region.
-TOKYO_REGIONS = {
-    "ueno-asakusa-toyosu": ("Asakusa - Ueno - Toyosu", "edogawa koutou taito katsushika adachi sumida"),
-    "ikebukuro-korakuen-akabane-nerima": ("Ikebukuro - Akabane - Nerima - Korakuen", "itabashi nerima toshima kita arakawa bunkyo"),
-    "akihabara-aoyama-shinagawa-kamata": ("Kamata - Shinagawa - Akihabara - Aoyama", "ota minato shinagawa chuou chiyoda"),
-    "shinjuku-takadanobaba-nakano-koenji": ("Shinjuku - Nakano - Koenji - Takadanobaba", "suginami shinjuku nakano"),
-    "shibuya-meguro-setagaya": ("Shibuya - Meguro - Setagaya", "setagaya shibuya meguro"),
-}
-TAMA_REGION = ("kichijoji-tachikawa-koganei-machida", "Kichijoji - Tachikawa - Koganei - Machida")
-# Xross slug → Oakhouse slug where they differ
-SLUG_ALIASES = {"chuo": "chuou", "koto": "koutou", "higashikurume": "higasikurume", "niiza": "niza"}
 
 
 def _text(node: LexborNode | None) -> str:
@@ -385,25 +372,11 @@ def _address_ja(tree: LexborHTMLParser) -> str | None:
     return None
 
 
-def _area(pref: str, city: str) -> tuple[list[str], str, str, str]:
-    """area_path and (prefecture, region, ward) names in Oakhouse's tree shape."""
-    city = SLUG_ALIASES.get(city, city)
-    city = re.sub(r"^(kyoto|kobe)-.+$", r"\1", city)
-    city = re.sub(r"-shi$", "", city)
-    city_name = city.replace("-", " ").title()
-    pref_name = pref.title()
-    if pref != "tokyo":
-        return [pref, city], pref_name, city_name, city_name
-    region = next((slug for slug, (_, wards) in TOKYO_REGIONS.items() if city in wards.split()), None)
-    region_name = TOKYO_REGIONS[region][0] if region else TAMA_REGION[1]
-    return ["tokyo", region or TAMA_REGION[0], city], "Tokyo", region_name, city_name
-
-
 def _room_status(info: str) -> tuple[str, str | None]:
     m = _DATE_RE.search(info)
     if m:
         when = "-".join(m.groups())
-        return ("available" if when <= date.today().isoformat() else "soon"), when
+        return ("available" if when <= today() else "soon"), when
     if "No vacancy" in info or not info:
         return "full", None
     return "available", None
@@ -505,7 +478,7 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
     embed = _EMBED_RE.search(detail_html)
 
     _, pref, _, city, _ = path.split("/")  # sharehouse/{pref}/city/{city}/xross-{id}
-    area_path, prefecture, region, ward = _area(pref, city)
+    area_path, prefecture, region, ward = areas.by_city(pref, city)
 
     return {
         "id": ID_OFFSET + xid,
