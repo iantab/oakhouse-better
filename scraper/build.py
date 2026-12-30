@@ -34,7 +34,7 @@ import re
 import shutil
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -321,6 +321,11 @@ def _label_source(group: str) -> str:
 def _summary(operator: str, props: list[dict[str, Any]]) -> None:
     """Counts of missing fields; a big jump here means a site changed its markup."""
     rooms = [r for p in props for r in p["rooms"]]
+    status = Counter(r["status"] for r in rooms)
+    log.info("%s: %d rooms available, %d soon, %d full", operator, *(status[s] for s in ("available", "soon", "full")))
+    if status["soon"] and not status["available"]:
+        print(f"::warning title=No {operator} room is available::{status['soon']} are free later. Has the way the "
+              "site shows an empty room changed?", flush=True)  # shown on the run's page
     log.info("%s: %d properties, %d units | no coords %d, no stations %d, no structure %d | units without price %d, "
              "without status date (soon) %d", operator, len(props), len(rooms),
              sum(p["lat"] is None for p in props), sum(not p["stations"] for p in props),
