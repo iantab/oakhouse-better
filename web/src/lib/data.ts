@@ -65,14 +65,17 @@ export function getData() {
   return cache;
 }
 
-/** Lines that have at least one property within walking distance, with those stations. */
+/** Lines that have rooms within walking distance, with those stations. The last one, without an id, holds the
+ *  stations we know no line for. */
 export function linesWithListings() {
   const { index, lines } = getData();
   const stations = listedStations(index);
-  return lines
+  const known = lines
     .map((l) => ({ ...l, stations: stations.filter((s) => s.lines.has(l.id)) }))
-    .filter((l) => l.stations.length)
     .sort((a, b) => (a.operator ?? '').localeCompare(b.operator ?? '') || a.name.localeCompare(b.name));
+  const onLine = new Set(known.flatMap((l) => l.stations));
+  const rest = { id: null, name: 'Stations on other lines', name_ja: null, ref: null, operator: null, colour: null, stations: stations.filter((s) => !onLine.has(s)) };
+  return [...known, rest].filter((l) => l.stations.length);
 }
 
 const BUILDINGS_PATH = join(DATA_DIR, 'buildings.json');

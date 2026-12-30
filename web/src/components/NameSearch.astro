@@ -44,11 +44,14 @@ import { icon } from '../lib/icons';
   /** Counts what was asked for, so a list that finishes loading after the box changed or closed is dropped. */
   let turn = 0;
 
-  /** Show what matches the box; resolves once the list is up to date. */
+  /** Show what matches the box. Resolves to whether it did, or had been overtaken. */
   async function show() {
     const mine = ++turn;
     const text = input.value;
-    if (!text.trim()) return hide();
+    if (!text.trim()) {
+      hide();
+      return false;
+    }
     let html: string;
     let message: string;
     try {
@@ -69,10 +72,11 @@ import { icon } from '../lib/icons';
       message = 'The names could not be loaded. Check your connection and try again.';
       html = '';
     }
-    if (mine !== turn) return;
+    if (mine !== turn) return false;
     panel.innerHTML = html || `<p>${esc(message)}</p>`;
     status.textContent = message;
     panel.hidden = false;
+    return true;
   }
 
   function hide() {
@@ -89,8 +93,7 @@ import { icon } from '../lib/icons';
   // Enter opens the first match
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    await show();
-    if (!panel.hidden) links()[0]?.click();
+    if (await show()) links()[0]?.click();
   });
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) {

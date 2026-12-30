@@ -8,11 +8,11 @@ const near = (id: number, st: IndexProperty['st']) => ({ ...index.properties[0],
 const withStations = (...properties: IndexProperty[]) => ({ ...index, properties });
 
 it('lists stations with their lines and the rooms nearby', () => {
-  expect(listedStations(index).map((s) => [s.name, s.ids, [...s.lines], s.units])).toEqual([
-    ['Ebisu', [103], ['yamanote', 'hibiya'], 3],
-    ['Kamata', [105], ['keihin'], 1],
-    ['Meguro', [104], ['yamanote'], 1],
-    ['Shibuya', [101, 102], ['yamanote'], 3],
+  expect(listedStations(index).map((s) => [s.name, s.ids, [...s.lines], s.prefecture, s.units])).toEqual([
+    ['Ebisu', [103], ['yamanote', 'hibiya'], 'tokyo', 3],
+    ['Kamata', [105], ['keihin'], 'tokyo', 1],
+    ['Meguro', [104], ['yamanote'], 'tokyo', 1],
+    ['Shibuya', [101, 102], ['yamanote'], 'tokyo', 3],
   ]);
 });
 
@@ -28,6 +28,22 @@ it('joins the parts of a big station that listings reach from different sides', 
   expect([...station.lines].sort()).toEqual(['jr', 'metro']);
   // The count is what picking the station finds
   expect(search(big, query(`st=${station.ids.join('.')}&avail=a,s,f`)).unitCount).toBe(station.units);
+});
+
+it('lists a station once when listings spell it differently', () => {
+  const [station, ...others] = listedStations(withStations(near(1, [['Shin-Yokohama', 5, ['jr'], [1, 2]]]), near(2, [['Shin-yokohama', 9, ['blue'], [2]]])));
+  expect(others).toEqual([]);
+  expect(station).toMatchObject({ name: 'Shin-Yokohama', ids: [1, 2], units: 4 });
+});
+
+it('takes the prefecture from the nearest listing', () => {
+  const far = { ...near(1, [['Noborito', 15, [], [1]]]), a: ['tokyo', 'komae'] };
+  const close = { ...near(2, [['Noborito', 3, [], [1]]]), a: ['kanagawa', 'kawasaki'] };
+  expect(listedStations(withStations(far, close))[0].prefecture).toBe('kanagawa');
+});
+
+it('leaves out buildings without rooms', () => {
+  expect(listedStations(withStations(near(99, [['Senrioka', 5, ['hankyu'], [1]]])))).toEqual([]);
 });
 
 it('keeps two stations with the same name apart', () => {

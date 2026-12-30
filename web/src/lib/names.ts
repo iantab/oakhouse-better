@@ -10,7 +10,7 @@ export type NameEntry = [kind: NameKind, name: string, detail: string, path: str
 /** Words people add that aren't part of the name itself. */
 const SUFFIX: Partial<Record<NameKind, RegExp>> = {
   station: / (station|eki)$|駅$/,
-  area: / (ku|shi|ken|ward|city|prefecture)$|[区市県]$/,
+  area: / (ku|shi|ken|ward|city|prefecture)$/,
 };
 
 /** Lower case with single spaces, without accents (Kichijōji) or punctuation (Shin-Koenji). */
