@@ -34,6 +34,7 @@
   :is(.fieldset, .accordion) .label { @apply -mx-2 cursor-pointer gap-3 rounded-md px-2 py-2 text-base hover:bg-muted; }
   :is(.fieldset, .accordion) .label > .input[type='checkbox'] { @apply size-5; }
   :is(.fieldset, .accordion) .label > .input[type='checkbox']:checked::after { @apply size-4 mask-size-[1rem]; }
+  .accordion > details > summary { @apply items-center; }
   /* Options that would leave no matching rooms (showFacets() in lib/facets.ts) */
   :is(.fieldset, .accordion) .label:has(> .input:disabled) { @apply cursor-not-allowed opacity-50 hover:bg-transparent; }
   /* Basecoat's checkbox has no indeterminate look; the area picker's parent boxes need one */
