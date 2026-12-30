@@ -46,6 +46,19 @@ def test_rooms():
     assert full["status"] == "full"
 
 
+def test_campaign():
+    html = (PAGES / "oakhouse-house.html").read_text(encoding="utf-8")
+    html = html.replace("<p><span>¥50,000</span></p>", '<p><del>¥50,000</del><br>¥<span class="ext-large">0</span></p>')
+    html = html.replace("<p>¥<span>74,000</span></p>", "<p><del>¥74,000</del><br>¥<span>69,000</span></p>")
+    html = html.replace("<span>¥90,000</span>", "<del>¥90,000</del><br><span>¥85,000</span>")
+    html += '<a class="js-modal_open c-button ext-sub" data-url="/eng/house/show/campaign_modal/1"> ¥50、000 Off Contract Fee!! </a>'
+    p = parse_listing(html, "house", 9)
+    room = p["rooms"][0]
+    assert room["contract_fee"] == 0
+    assert (room["rent"], room["maintenance"], room["monthly_total"]) == (74000, 16000, 90000)  # the lower rent ends
+    assert p["discounts"] == ["¥50,000 Off Contract Fee", "Smart Member"]
+
+
 @pytest.mark.parametrize("date, status", [("2026/12/29", "available"), ("2026/11/21", "available"), ("2026/12/30", "soon")])
 def test_move_in_date_that_has_passed(date, status):
     page = (PAGES / "oakhouse-house.html").read_text(encoding="utf-8")
