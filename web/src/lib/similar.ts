@@ -1,5 +1,6 @@
 // "Similar rooms nearby" on a building's page.
 import { price, typeOf } from './filter';
+import type { Translator } from './i18n';
 import type { IndexProperty, IndexUnit, SearchIndex } from './types';
 
 const MAX_KM = 5;
@@ -70,7 +71,7 @@ function distance(a: IndexProperty, b: IndexProperty) {
 }
 
 /** The closest buildings with a free room of the same kind and about the same price as this building's. */
-export function similarNearby(index: SearchIndex, id: number, limit = 4): SimilarBuilding[] {
+export function similarNearby(index: SearchIndex, id: number, t: Translator, limit = 4): SimilarBuilding[] {
   const buildings = listed(index);
   const here = buildings.get(id);
   if (!here) return [];
@@ -101,7 +102,7 @@ export function similarNearby(index: SearchIndex, id: number, limit = 4): Simila
       km,
       rooms: rooms.length,
       from: Math.min(...rooms.map((r) => r.price)),
-      free: freeLabel(rooms.map((r) => r.free)),
+      free: freeLabel(rooms.map((r) => r.free), t),
     });
   }
   const far = (s: SimilarBuilding) => s.km ?? MAX_KM;
@@ -109,14 +110,14 @@ export function similarNearby(index: SearchIndex, id: number, limit = 4): Simila
 }
 
 /** The lowest price can belong to a room that comes free later than the others, so this says how many it is about. */
-function freeLabel(dates: Room['free'][]) {
+function freeLabel(dates: Room['free'][], t: Translator) {
   const now = dates.filter((d) => d == null).length;
-  if (now) return now === dates.length ? 'Free now' : `${now} free now`;
+  if (now) return now === dates.length ? t('similar.freeNow') : t('similar.someFreeNow', { n: now });
   const [first] = dates.filter(Boolean).sort();
-  if (!first) return 'Free soon';
-  return dates.every((d) => d === first) ? `Free from ${first}` : `First one free from ${first}`;
+  if (!first) return t('similar.freeSoon');
+  return t(dates.every((d) => d === first) ? 'similar.freeFrom' : 'similar.firstFrom', { date: first });
 }
 
 /** "350 m", "1.2 km". Addresses are only placed to within a block or so. */
-export const distanceLabel = (km: number) =>
-  km < 0.1 ? 'under 100 m' : km < 0.975 ? `${Math.round(km * 20) * 50} m` : `${km.toFixed(1)} km`;
+export const distanceLabel = (km: number, t: Translator) =>
+  km < 0.1 ? t('similar.under100m') : km < 0.975 ? `${Math.round(km * 20) * 50} m` : `${km.toFixed(1)} km`;

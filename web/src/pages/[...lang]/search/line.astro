@@ -1,42 +1,46 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Breadcrumb from '../../components/Breadcrumb.astro';
-import Chevron from '../../components/Chevron.astro';
-import { linesWithListings } from '../../lib/data';
-import { num, plural } from '../../lib/format';
+import Base from '../../../layouts/Base.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Chevron from '../../../components/Chevron.astro';
+import { getData, linesWithListings } from '../../../lib/data';
+import { num } from '../../../lib/format';
+import { bothLanguages, translator } from '../../../lib/i18n';
 
-const base = import.meta.env.BASE_URL;
-const lines = linesWithListings();
+export const getStaticPaths = bothLanguages;
+
+const t = translator(Astro.params.lang);
+const lines = linesWithListings(t.lang);
+/** The filter box finds a line by either name. */
+const english = new Map(getData().lines.map((l) => [l.id, l.name]));
 const byOperator = new Map<string, typeof lines>();
 for (const l of lines) {
-  const op = l.operator ?? 'Other';
+  const op = l.operator ?? t('common.other');
   byOperator.set(op, [...(byOperator.get(op) ?? []), l]);
 }
 const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].length);
 ---
 
-<Base title="Search by line & station">
+<Base title={t('home.byLine')}>
   <Breadcrumb
     items={[
-      { label: 'Home', href: base },
-      { label: '1. Choose lines & stations', current: true },
-      { label: '2. Conditions' },
-      { label: '3. Results' },
+      { label: t('nav.home'), href: t.home },
+      { label: t('steps.lines'), current: true },
+      { label: t('steps.conditions') },
+      { label: t('steps.results') },
     ]}
   />
 
-  <form class="card form-card" method="get" action={`${base}conditions/`} id="line-form">
+  <form class="card form-card" method="get" action={`${t.home}conditions/`} id="line-form">
     <header>
-      <h1>Which line or station?</h1>
+      <h1>{t('lines.title')}</h1>
       <p>
-        Tick a whole line or open it to choose stations. Only stations with a listing within a 20-minute walk
-        are shown; numbers are rooms nearby.
+        {t('lines.text')}
       </p>
     </header>
     <section class="flex flex-col gap-6">
       <div class="field max-w-md">
-        <label for="line-filter">Filter lines</label>
-        <input id="line-filter" type="search" placeholder="e.g. Yamanote, Chuo, Tokyu" />
+        <label for="line-filter">{t('lines.filter')}</label>
+        <input id="line-filter" type="search" placeholder={t('lines.filterExample')} />
       </div>
       {
         operators.map(([operator, opLines]) => (
@@ -44,7 +48,7 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
             <h2 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{operator}</h2>
             <div class="accordion">
               {opLines.map((line) => (
-                <details data-name={`${line.name} ${line.name_ja ?? ''} ${line.ref ?? ''}`.toLowerCase()}>
+                <details data-name={[line.name, line.name_ja, english.get(line.id!), line.ref].filter(Boolean).join(' ').toLowerCase()}>
                   <summary>
                     {line.id ? (
                       <label class="label">
@@ -52,11 +56,11 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
                         <input class="input" type="checkbox" name="line" value={line.id} />
                         {line.name}
                         {line.ref && <span class="badge" data-variant="outline">{line.ref}</span>}
-                        <span class="count">{plural(line.stations.length, 'station')}</span>
+                        <span class="count">{t.count(line.stations.length, 'station')}</span>
                       </label>
                     ) : (
                       <span class="label">
-                        {line.name} <span class="count">{plural(line.stations.length, 'station')}</span>
+                        {line.name} <span class="count">{t.count(line.stations.length, 'station')}</span>
                       </span>
                     )}
                     <Chevron />
@@ -80,16 +84,17 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
       {lines.length === 0 && <p class="text-muted-foreground">No station data yet. Run <code>scraper/stations.py</code> and the scraper.</p>}
     </section>
     <footer class="sticky-submit border-t">
-      <button class="btn" type="submit">Next: set conditions</button>
-      <span class="text-sm text-muted-foreground" id="line-summary">Nothing selected</span>
-      <button class="btn" data-variant="link" data-size="sm" type="button" id="line-clear" hidden>Clear</button>
+      <button class="btn" type="submit">{t('picker.next')}</button>
+      <span class="text-sm text-muted-foreground" id="line-summary">{t('lines.none')}</span>
+      <button class="btn" data-variant="link" data-size="sm" type="button" id="line-clear" hidden>{t('picker.clear')}</button>
     </footer>
   </form>
 </Base>
 
 <script>
-  import { parseQuery } from '../../lib/filter';
-  import { setupPicker } from '../../lib/form';
+  import { parseQuery } from '../../../lib/filter';
+  import { setupPicker } from '../../../lib/form';
+  import { t } from '../../../lib/page-lang';
 
   const form = document.getElementById('line-form') as HTMLFormElement;
   const summary = document.getElementById('line-summary')!;
@@ -106,12 +111,12 @@ const operators = [...byOperator.entries()].sort((a, b) => b[1].length - a[1].le
   function refresh() {
     const nLines = pickedLines().length;
     const nSt = pickedStations().length;
-    const parts = [nLines && `${nLines} line${nLines > 1 ? 's' : ''}`, nSt && `${nSt} station${nSt > 1 ? 's' : ''}`].filter(Boolean);
-    summary.textContent = parts.length ? parts.join(', ') + ' selected' : 'Nothing selected';
+    const parts = [...(nLines ? [t.count(nLines, 'line')] : []), ...(nSt ? [t.count(nSt, 'station')] : [])];
+    summary.textContent = parts.length ? t('picker.selected', { places: parts.join(t('join.comma')) }) : t('lines.none');
     clear.hidden = !parts.length;
   }
 
-  const syncUrl = setupPicker(form, import.meta.env.BASE_URL, ['line', 'st'], () => [
+  const syncUrl = setupPicker(form, t.home, ['line', 'st'], () => [
     ...pickedLines().map((v): [string, string] => ['line', v]),
     ...pickedStations().map((v): [string, string] => ['st', v]),
   ]);

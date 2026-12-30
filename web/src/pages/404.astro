@@ -1,21 +1,25 @@
 ---
-// GitHub Pages serves this for any unknown path, e.g. a building that is no longer listed.
+// GitHub Pages serves this for any unknown path, e.g. a building that is no longer listed. It can't tell which
+// language the visitor was using, so it's in both.
 import Base from '../layouts/Base.astro';
+import { translator } from '../lib/i18n';
 
-const base = import.meta.env.BASE_URL;
+const languages = [translator('en'), translator('ja')];
 ---
 
-<Base title="Page not found" noindex>
-  <section class="empty border">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight">Page not found</h1>
-      <p>
-        This page doesn't exist, or the listing is no longer advertised. Try searching again.
-      </p>
-    </header>
-    <section class="flex flex-wrap justify-center gap-2">
-      <a class="btn" href={`${base}search/area/`}>Search by area</a>
-      <a class="btn" data-variant="outline" href={base}>Home</a>
-    </section>
-  </section>
+<Base title="Page not found" noindex bilingual>
+  {
+    languages.map((t, i) => (
+      <section class:list={['empty border', i > 0 && 'mt-4']} lang={t.lang}>
+        <header>
+          <h1 class="text-2xl font-semibold tracking-tight">{t('notFound.title')}</h1>
+          <p>{t('notFound.text')}</p>
+        </header>
+        <section class="flex flex-wrap justify-center gap-2">
+          <a class="btn" href={`${t.home}search/area/`}>{t('home.byArea')}</a>
+          <a class="btn" data-variant="outline" href={t.home}>{t('nav.home')}</a>
+        </section>
+      </section>
+    ))
+  }
 </Base>

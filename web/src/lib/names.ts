@@ -4,8 +4,8 @@
 export type NameKind = 'station' | 'area' | 'building';
 
 /** A place that can be searched for: what it is, its name, a line about it, where it leads (under the site's
- *  base path) and its Japanese name. */
-export type NameEntry = [kind: NameKind, name: string, detail: string, path: string, ja?: string];
+ *  pages) and its name in the site's other language. */
+export type NameEntry = [kind: NameKind, name: string, detail: string, path: string, other?: string];
 
 /** Words people add that aren't part of the name itself. */
 const SUFFIX: Partial<Record<NameKind, RegExp>> = {
@@ -46,9 +46,9 @@ export function searchNames(all: NameEntry[], text: string, limit = 6): NameMatc
   if (!typed) return [];
   const found = new Map<NameKind, { entry: NameEntry; rank: number }[]>();
   for (const entry of all) {
-    const [kind, name, , , ja] = entry;
+    const [kind, name, , , other] = entry;
     const wanted = (SUFFIX[kind] && typed.replace(SUFFIX[kind], '')) || typed;
-    const ranks = [name, ja].map((n) => (n ? rank(plain(n), wanted) : undefined)).filter((r) => r != null);
+    const ranks = [name, other].map((n) => (n ? rank(plain(n), wanted) : undefined)).filter((r) => r != null);
     if (ranks.length) found.set(kind, [...(found.get(kind) ?? []), { entry, rank: Math.min(...ranks) }]);
   }
   return [...found]

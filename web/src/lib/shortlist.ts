@@ -1,6 +1,7 @@
 // Rooms the visitor has saved, kept in their own browser (localStorage). Base.astro wires up the save buttons and
 // the count in the header; /shortlist/ compares the rooms.
 import { esc, roomName } from './format';
+import { translator, type Translator } from './i18n';
 import { icon } from './icons';
 import { storedList } from './stored';
 import type { Operator } from './types';
@@ -27,12 +28,13 @@ function toggleRoom(key: string) {
 }
 
 /** The heart button that saves a room or takes it off the list. syncSaved() fills in whether it's saved. */
-export const saveButton = (key: string, number: string) =>
-  `<button class="btn save-room" data-variant="ghost" data-size="icon-sm" type="button" data-save="${esc(key)}" aria-pressed="false" aria-label="Save room ${esc(roomName(number))}" title="Save to shortlist">${icon('heart', 16)}</button>`;
+export const saveButton = (key: string, number: string, t: Translator) =>
+  `<button class="btn save-room" data-variant="ghost" data-size="icon-sm" type="button" data-save="${esc(key)}" aria-pressed="false" aria-label="${t('shortlist.saveRoom', { number: esc(roomName(number, t)) })}" title="${t('shortlist.save')}">${icon('heart', 16)}</button>`;
 
 /** Show the current shortlist in the page: the header's count and every save button. Call it after adding buttons.
  *  Fires SAVED_CHANGED on the document, for pages that show more than that. */
 export function syncSaved() {
+  const t = translator(document.documentElement.lang);
   const saved = new Set(savedRooms());
   for (const el of document.querySelectorAll<HTMLElement>('[data-saved-count]')) {
     el.textContent = String(saved.size);
@@ -41,7 +43,7 @@ export function syncSaved() {
   for (const button of document.querySelectorAll<HTMLElement>('[data-save]')) {
     const on = saved.has(button.dataset.save!);
     button.setAttribute('aria-pressed', String(on));
-    button.title = on ? 'Remove from shortlist' : 'Save to shortlist';
+    button.title = t(on ? 'shortlist.unsave' : 'shortlist.save');
   }
   document.dispatchEvent(new Event(SAVED_CHANGED));
 }

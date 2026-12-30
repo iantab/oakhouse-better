@@ -7,7 +7,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { unitCost } from './cost';
 import { categoryLabel, hasLocation, OPERATORS, price, type Group } from './filter';
-import { esc, plural, yen } from './format';
+import { esc, yen } from './format';
+import type { Lang, Translator } from './i18n';
 import { icon } from './icons';
 import { buildingUrl } from './listing';
 
@@ -32,7 +33,7 @@ const WARD_CLASSES = ['city', 'town', 'village'];
 type Theme = 'light' | 'dark';
 const theme = (): Theme => (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
 
-export function toGeoJSON(groups: Group[], base: string, stay: number | null = null): FeatureCollection<Point> {
+export function toGeoJSON(groups: Group[], t: Translator, stay: number | null = null): FeatureCollection<Point> {
   const features: Feature<Point>[] = [];
   for (const g of groups) {
     const p = g.prop;
@@ -47,12 +48,12 @@ export function toGeoJSON(groups: Group[], base: string, stay: number | null = n
         id: p.id,
         op: p.o,
         name: p.n,
-        kind: `${categoryLabel(p.c)} · ${OPERATORS[p.o].name}`,
+        kind: `${categoryLabel(p.c, t)} · ${t(OPERATORS[p.o].name)}`,
         rooms: g.units.length,
         from: prices.length ? Math.min(...prices) : null,
-        total: cheapest && stay ? `${yen(cheapest.total)}${cheapest.partial ? '+' : ''} for ${plural(stay, 'month')}` : '',
-        station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${p.st[0][1]} min walk` : ''}` : '',
-        href: buildingUrl(base, p, stay),
+        total: cheapest && stay ? t('room.fromPriceFor', { price: `<strong>${yen(cheapest.total)}${cheapest.partial ? '+' : ''}</strong>`, months: t.count(stay, 'month') }) : '',
+        station: p.st[0] ? `${p.st[0][0]}${p.st[0][1] != null ? ` · ${t('station.walk', { n: p.st[0][1] })}` : ''}` : '',
+        href: buildingUrl(t.home, p, stay),
         maps: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`,
       },
     });
@@ -60,29 +61,29 @@ export function toGeoJSON(groups: Group[], base: string, stay: number | null = n
   return { type: 'FeatureCollection', features };
 }
 
-function popupHtml(f: MapGeoJSONFeature) {
+function popupHtml(f: MapGeoJSONFeature, t: Translator) {
   const p = f.properties as Record<string, string | number | null>;
   const rooms = Number(p.rooms);
   return `<div class="map-popup">
     <div class="body">
       <p class="text-xs text-muted-foreground">${esc(p.kind)}</p>
       <h3 class="font-semibold leading-snug">${esc(p.name)}</h3>
-      <p class="text-sm">${plural(rooms, 'matching room')}${p.from != null && p.from !== '' ? ` · from <strong>${yen(Number(p.from))}</strong>` : ''}</p>
-      ${p.total ? `<p class="text-sm">from <strong>${esc(p.total)}</strong></p>` : ''}
+      <p class="text-sm">${t.count(rooms, 'matchingRoom')}${p.from != null && p.from !== '' ? ` · ${t('room.fromPrice', { price: `<strong>${yen(Number(p.from))}</strong>` })}` : ''}</p>
+      ${p.total ? `<p class="text-sm">${p.total}</p>` : ''}
       ${p.station ? `<p class="text-xs text-muted-foreground">${esc(p.station)}</p>` : ''}
-      <a class="btn w-full" data-size="sm" href="${esc(p.href)}">View building →</a>
-      <a class="btn w-full" data-size="sm" data-variant="outline" href="${esc(p.maps)}" target="_blank" rel="noopener">Show on Google Maps${icon('ext', 12, 'ext-icon')}</a>
+      <a class="btn w-full" data-size="sm" href="${esc(p.href)}">${t('map.viewBuilding')} →</a>
+      <a class="btn w-full" data-size="sm" data-variant="outline" href="${esc(p.maps)}" target="_blank" rel="noopener">${t('listings.googleMaps')}${icon('ext', 12, 'ext-icon')}</a>
     </div>
   </div>`;
 }
 
-/** Labels in English where OSM has an English name (Japan's tiles default to Japanese). */
-function englishLabels(map: MapLibre) {
+/** Labels in the page's language where OSM has the name in it. */
+function placeNameLanguage(map: MapLibre, lang: Lang) {
   for (const layer of map.getStyle().layers ?? []) {
     if (layer.type !== 'symbol' || layer.id.startsWith('cluster')) continue;
     // Only names: road signs show the road's number (`ref`)
     if (!JSON.stringify(map.getLayoutProperty(layer.id, 'text-field') ?? '').includes('name')) continue;
-    map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']]);
+    map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ['get', `name:${lang}`], ['get', `name_${lang}`], ['get', 'name']]);
   }
 }
 
@@ -162,7 +163,7 @@ export interface BuildingMap {
 }
 
 /** Create the map in `container`; the first setGroups() call also fits the view to the points. */
-export function createMap(container: HTMLElement, base: string): BuildingMap {
+export function createMap(container: HTMLElement, t: Translator): BuildingMap {
   let data: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
   let fitted = false;
   let ready = false;
@@ -174,6 +175,15 @@ export function createMap(container: HTMLElement, base: string): BuildingMap {
     zoom: 4.3,
     attributionControl: { compact: true },
     fadeDuration: 0,
+    locale: {
+      'NavigationControl.ZoomIn': t('map.zoomIn'),
+      'NavigationControl.ZoomOut': t('map.zoomOut'),
+      'GeolocateControl.FindMyLocation': t('map.locate'),
+      'GeolocateControl.LocationNotAvailable': t('map.noLocation'),
+      'AttributionControl.ToggleAttribution': t('map.credits'),
+      'Popup.Close': t('map.close'),
+      'Map.Title': t('nav.map'),
+    },
   });
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new GeolocateControl({}), 'top-right');
@@ -188,7 +198,7 @@ export function createMap(container: HTMLElement, base: string): BuildingMap {
 
   // Re-adds our source/layers after a style change (theme toggle) as well as on first load
   map.on('style.load', () => {
-    englishLabels(map);
+    placeNameLanguage(map, t.lang);
     placeLabelStyle(map);
     addLayers(map, data);
     ready = true;
@@ -207,7 +217,7 @@ export function createMap(container: HTMLElement, base: string): BuildingMap {
     popup?.remove();
     popup = new Popup({ maxWidth: '260px', offset: 10, className: 'heya-popup' })
       .setLngLat((f.geometry as Point).coordinates as [number, number])
-      .setHTML(popupHtml(f))
+      .setHTML(popupHtml(f, t))
       .addTo(map);
   });
   for (const layer of ['clusters', 'buildings']) {
@@ -227,7 +237,7 @@ export function createMap(container: HTMLElement, base: string): BuildingMap {
   return {
     setGroups(groups, stay) {
       popup?.remove(); // its building may no longer match
-      data = toGeoJSON(groups, base, stay);
+      data = toGeoJSON(groups, t, stay);
       if (ready) map.getSource<GeoJSONSource>(SOURCE)?.setData(data);
       fit();
     },

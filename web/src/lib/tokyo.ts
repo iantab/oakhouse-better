@@ -1,16 +1,17 @@
 // Regroups Oakhouse's Tokyo areas for the area picker: the 23 special wards, split into the
 // Central/North/West/South/East groups Tokyo real-estate sites commonly use (都心/城北/城西/城南/城東),
 // and everything else (Tama-area cities). Oakhouse's own regions mix the two.
+import type { Text } from './i18n';
 import type { AreaNode } from './types';
 
 // Keyed by Oakhouse's ward slugs (note "chuou", "koutou").
 // Borderline wards: Bunkyo (Central vs North), Nerima (West vs North), Arakawa (East vs North).
-export const TOKYO_23_GROUPS: { key: string; name: string; wards: string[] }[] = [
-  { key: 'central', name: 'Central', wards: ['chiyoda', 'chuou', 'minato', 'shinjuku', 'bunkyo', 'shibuya'] },
-  { key: 'north', name: 'North', wards: ['toshima', 'kita', 'itabashi'] },
-  { key: 'west', name: 'West', wards: ['nakano', 'suginami', 'nerima'] },
-  { key: 'south', name: 'South', wards: ['shinagawa', 'meguro', 'ota', 'setagaya'] },
-  { key: 'east', name: 'East', wards: ['taito', 'sumida', 'koutou', 'arakawa', 'adachi', 'katsushika', 'edogawa'] },
+export const TOKYO_23_GROUPS: { key: string; name: Text; wards: string[] }[] = [
+  { key: 'central', name: 'areas.central', wards: ['chiyoda', 'chuou', 'minato', 'shinjuku', 'bunkyo', 'shibuya'] },
+  { key: 'north', name: 'areas.north', wards: ['toshima', 'kita', 'itabashi'] },
+  { key: 'west', name: 'areas.west', wards: ['nakano', 'suginami', 'nerima'] },
+  { key: 'south', name: 'areas.south', wards: ['shinagawa', 'meguro', 'ota', 'setagaya'] },
+  { key: 'east', name: 'areas.east', wards: ['taito', 'sumida', 'koutou', 'arakawa', 'adachi', 'katsushika', 'edogawa'] },
 ];
 
 export interface WardEntry {
@@ -22,7 +23,7 @@ export interface WardEntry {
 
 export interface WardGroup {
   key: string;
-  name: string;
+  name: Text;
   units: number;
   wards: WardEntry[];
 }

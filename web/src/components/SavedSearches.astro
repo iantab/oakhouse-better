@@ -1,42 +1,58 @@
 ---
 // The visitor's saved searches, with how many rooms became free since they last opened each one (home page).
 // They are kept in the browser, so this stays hidden until the script finds some.
+import { translator } from '../lib/i18n';
+
+const t = translator(Astro.params.lang);
 ---
 
-<section class="card saved-searches mt-8" data-base={import.meta.env.BASE_URL} hidden>
+<section class="card saved-searches mt-8" hidden>
   <header>
-    <h2>Your saved searches</h2>
-    <p>Kept in this browser. “New” counts rooms that became free since you last opened the search.</p>
+    <h2>{t('saved.title')}</h2>
+    <p>{t('saved.text')}</p>
   </header>
   <section><ul></ul></section>
 </section>
 
 <script>
-  import { DEFAULT_SORT, loadIndex } from '../lib/filter';
-  import { queryString } from '../lib/form';
-  import { esc, num, plural } from '../lib/format';
+  import { describeSearch, type SearchNames } from '../lib/describe';
+  import { DEFAULT_SORT, loadIndex, parseQuery } from '../lib/filter';
+  import { describeLocation, queryString } from '../lib/form';
+  import { esc, num } from '../lib/format';
   import { icon } from '../lib/icons';
+  import { t } from '../lib/page-lang';
   import { followSearches, removeSearch, restoreSearch, savedSearches, searchNews, type SavedSearch } from '../lib/searches';
   import type { SearchIndex } from '../lib/types';
 
   const section = document.querySelector<HTMLElement>('.saved-searches')!;
   const list = section.querySelector('ul')!;
-  const results = `${section.dataset.base}results/`;
+  const results = `${t.home}results/`;
   /** Searches on screen: removed ones stay until the page is left, so a slip is easy to undo. */
   let shown: SavedSearch[] = [];
 
+  /** Loaded when a search was saved on the site's other language, to name it in this one. */
+  let names: SearchNames | null = null;
+  let namesRequest: Promise<void> | null = null;
+  const isForeign = (s: SavedSearch) => (s.lang ?? 'en') !== t.lang;
+  function nameOf(s: SavedSearch) {
+    if (!names || !isForeign(s)) return s.name;
+    const params = new URLSearchParams(s.query);
+    return describeSearch(describeLocation(params, names, t), parseQuery(params), names.amenities, t);
+  }
+
   function row(s: SavedSearch, index: SearchIndex | null) {
+    const name = esc(nameOf(s));
     if (!savedSearches().some((o) => o.query === s.query)) {
-      return `<li><span class="name text-muted-foreground">Removed “${esc(s.name)}”</span>
-        <button class="btn" data-variant="outline" data-size="sm" type="button" data-undo="${esc(s.query)}">Undo</button></li>`;
+      return `<li><span class="name text-muted-foreground">${t('saved.removed', { name })}</span>
+        <button class="btn" data-variant="outline" data-size="sm" type="button" data-undo="${esc(s.query)}">${t('saved.undo')}</button></li>`;
     }
     const news = index && searchNews(s, index);
     const params = new URLSearchParams(s.query);
     if (news?.fresh && (params.get('sort') ?? DEFAULT_SORT) === DEFAULT_SORT) params.set('sort', 'newest'); // show those first
-    return `<li><span class="name"><a class="link" href="${esc(results + queryString(params))}">${esc(s.name)}</a>
-        ${news?.fresh ? `<span class="badge is-new">${num(news.fresh)} new</span>` : ''}</span>
-      <span class="count">${news ? plural(news.rooms, 'room') : ''}</span>
-      <button class="btn" data-variant="ghost" data-size="icon-sm" type="button" data-remove="${esc(s.query)}" aria-label="Remove ${esc(s.name)}" title="Remove">${icon('close', 16)}</button></li>`;
+    return `<li><span class="name"><a class="link" href="${esc(results + queryString(params))}">${name}</a>
+        ${news?.fresh ? `<span class="badge is-new">${t('saved.new', { n: num(news.fresh) })}</span>` : ''}</span>
+      <span class="count">${news ? t.count(news.rooms, 'room') : ''}</span>
+      <button class="btn" data-variant="ghost" data-size="icon-sm" type="button" data-remove="${esc(s.query)}" aria-label="${t('saved.removeName', { name })}" title="${t('saved.remove')}">${icon('close', 16)}</button></li>`;
   }
 
   let index: SearchIndex | null = null;
@@ -47,13 +63,24 @@
     section.hidden = !shown.length;
     // The listings are only downloaded for visitors with a saved search. Without them the links still work.
     if (saved.length && !index) {
-      loadIndex(section.dataset.base!).then(
+      loadIndex(t).then(
         (data) => {
           index = data;
           render();
         },
         () => {},
       );
+    }
+    if (saved.some(isForeign)) {
+      namesRequest ??= fetch(`${t.home}search-names.json`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then(
+          (data) => {
+            names = data;
+            render();
+          },
+          () => {}, // the names they were saved with will do
+        );
     }
   }
 

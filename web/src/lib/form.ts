@@ -1,6 +1,7 @@
 // Keeps a filter <form> in sync with the URL query string.
 import { clearFacets } from './facets';
 import { DEFAULT_AVAIL, DEFAULT_SORT, parseQuery } from './filter';
+import type { Translator } from './i18n';
 
 /** Location picks from step 1, carried through the conditions and results forms as hidden inputs. */
 const CARRIED = ['area', 'st', 'line'];
@@ -13,10 +14,10 @@ export function queryString(params: URLSearchParams) {
 
 /** The step-1 page that made these picks (area, or line & station), with the whole search in its address so
  *  it can tick the current picks and pass the other filters on (see setupPicker). */
-export function pickerUrl(base: string, params: URLSearchParams) {
+export function pickerUrl(home: string, params: URLSearchParams) {
   const search = new URLSearchParams(params);
   search.delete('page');
-  return `${base}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/${queryString(search)}`;
+  return `${home}search/${params.has('line') || params.has('st') ? 'line' : 'area'}/${queryString(search)}`;
 }
 
 /**
@@ -25,13 +26,13 @@ export function pickerUrl(base: string, params: URLSearchParams) {
  * `fields` are the picker's own params; `picks` lists what is ticked now. Returns the function to call
  * whenever that changes.
  */
-export function setupPicker(form: HTMLFormElement, base: string, fields: string[], picks: () => [name: string, value: string][]) {
+export function setupPicker(form: HTMLFormElement, home: string, fields: string[], picks: () => [name: string, value: string][]) {
   const others = new URLSearchParams(location.search);
   for (const name of [...fields, 'page']) others.delete(name);
   const query = () => queryString(new URLSearchParams([...picks(), ...others]));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    location.href = `${base}conditions/${query()}`;
+    location.href = `${home}conditions/${query()}`;
   });
   return () => history.replaceState(null, '', location.pathname + query());
 }
@@ -126,22 +127,21 @@ export function setupFilterForm(form: HTMLFormElement, params: URLSearchParams) 
   return () => setOpen(false);
 }
 
-/** Human summary of the carried location picks, e.g. "2 areas" / "Yamanote Line + 3 stations". */
-export function describeLocation(params: URLSearchParams, lineNames?: Map<string, string>) {
+/** Names for the ids in a search's address: lines by id, areas by path (see locationNames in data.ts). */
+export interface LocationNames {
+  lines: Record<string, string>;
+  areas: Record<string, string>;
+}
+
+/** Human summary of the carried location picks, e.g. "2 areas" / "Yamanote Line · 3 stations". */
+export function describeLocation(params: URLSearchParams, names: LocationNames, t: Translator) {
   const parts: string[] = [];
+  const list = (texts: string[]) => texts.join(t('join.comma'));
   const areas = params.getAll('area');
-  if (areas.length) {
-    parts.push(
-      areas.length <= 3
-        ? areas.map((a) => a.split('/').pop()!.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())).join(', ')
-        : `${areas.length} areas`,
-    );
-  }
+  if (areas.length) parts.push(areas.length <= 3 ? list(areas.map((a) => names.areas[a] ?? a)) : t.count(areas.length, 'area'));
   const lines = params.getAll('line');
-  if (lines.length) {
-    parts.push(lines.length <= 2 ? lines.map((l) => lineNames?.get(l) ?? l).join(', ') : `${lines.length} lines`);
-  }
+  if (lines.length) parts.push(lines.length <= 2 ? list(lines.map((l) => names.lines[l] ?? l)) : t.count(lines.length, 'line'));
   const st = params.getAll('st');
-  if (st.length) parts.push(`${st.length} station${st.length > 1 ? 's' : ''}`);
-  return parts.join(' · ') || 'Anywhere';
+  if (st.length) parts.push(t.count(st.length, 'station'));
+  return parts.join(' · ') || t('location.anywhere');
 }

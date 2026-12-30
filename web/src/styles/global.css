@@ -7,6 +7,8 @@
 
 @layer base {
   body { @apply font-sans antialiased; }
+  /* Break Japanese headings between phrases, not in the middle of a word */
+  :lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; }
 }
 
 @layer components {
@@ -181,7 +183,7 @@
     .filter-toggle { display: inline-flex; }
     .prop-card .opt { display: none; }
     /* Nav drops to its own scrollable row under the brand */
-    .site-header .wrap { @apply flex-wrap gap-x-4 gap-y-0; }
+    .site-header .wrap { @apply flex-wrap pt-2; }
     .site-nav { @apply order-3 -mx-2 basis-full overflow-x-auto pb-2 whitespace-nowrap; scrollbar-width: none; }
     .site-nav::-webkit-scrollbar { display: none; }
   }

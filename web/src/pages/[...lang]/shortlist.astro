@@ -1,77 +1,79 @@
 ---
 // The visitor's saved rooms side by side. The list lives in their browser; a copied link carries the rooms in its
 // address (?room=…&room=…), so opening it shows someone else's list without touching their own.
-import Base from '../layouts/Base.astro';
-import StaleNotice from '../components/StaleNotice.astro';
-import { COST_NOTE, STAYS } from '../lib/cost';
-import { plural } from '../lib/format';
+import Base from '../../layouts/Base.astro';
+import StaleNotice from '../../components/StaleNotice.astro';
+import { STAYS } from '../../lib/cost';
+import { bothLanguages, translator } from '../../lib/i18n';
 
-const base = import.meta.env.BASE_URL;
+export const getStaticPaths = bothLanguages;
+
+const t = translator(Astro.params.lang);
 ---
 
-<Base title="Shortlist" description="Compare saved rooms on price, size, fees and walk to the station." noindex>
+<Base title={t('nav.shortlist')} description={t('shortlist.description')} noindex>
   <StaleNotice />
 
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight" id="headline">Shortlist</h1>
-      <p class="text-sm text-muted-foreground" id="subline">Saved in this browser only.</p>
+      <h1 class="text-2xl font-semibold tracking-tight" id="headline">{t('nav.shortlist')}</h1>
+      <p class="text-sm text-muted-foreground" id="subline">{t('shortlist.text')}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2" id="tools" hidden>
-      <label class="label text-sm" for="stay">Cost for</label>
+      <label class="label text-sm" for="stay">{t('shortlist.costFor')}</label>
       <select class="select" id="stay">
-        {STAYS.map((m) => <option value={m} selected={m === 6}>{plural(m, 'month')}</option>)}
+        {STAYS.map((m) => <option value={m} selected={m === 6}>{t.count(m, 'month')}</option>)}
       </select>
-      <button class="btn" data-variant="outline" type="button" id="copy">Copy link</button>
-      <button class="btn" data-variant="outline" type="button" id="clear">Clear list</button>
-      <button class="btn" type="button" id="save-all" hidden>Save all to my shortlist</button>
+      <button class="btn" data-variant="outline" type="button" id="copy">{t('shortlist.copy')}</button>
+      <button class="btn" data-variant="outline" type="button" id="clear">{t('shortlist.clear')}</button>
+      <button class="btn" type="button" id="save-all" hidden>{t('shortlist.saveAll')}</button>
     </div>
   </div>
 
   <div class="field mb-4" id="link-field" hidden>
-    <label for="link">Copy this link</label>
+    <label for="link">{t('shortlist.copyThis')}</label>
     <input id="link" type="text" readonly />
   </div>
   <p class="mb-4 text-sm text-muted-foreground" id="gone" hidden>
-    <span id="gone-text"></span> <button class="link" type="button" id="forget">Remove from the list</button>
+    <span id="gone-text"></span> <button class="link" type="button" id="forget">{t('shortlist.forget')}</button>
   </p>
 
   <div id="compare" aria-live="polite"></div>
-  <p class="mt-4 text-sm text-muted-foreground" id="cost-note" hidden>{COST_NOTE}</p>
+  <p class="mt-4 text-sm text-muted-foreground" id="cost-note" hidden>{t('cost.note')}</p>
 
   <template id="empty">
     <section class="empty border">
       <header>
-        <h2>No saved rooms</h2>
-        <p>Tap the heart next to a room in the results or on a building page to compare it here.</p>
+        <h2>{t('shortlist.empty')}</h2>
+        <p>{t('shortlist.emptyText')}</p>
       </header>
       <section class="flex flex-wrap justify-center gap-2">
-        <button class="btn" data-variant="outline" type="button" id="undo" hidden>Undo clear</button>
-        <a class="btn" href={`${base}search/area/`}>Search by area</a>
-        <a class="btn" data-variant="outline" href={`${base}results/`}>All listings</a>
+        <button class="btn" data-variant="outline" type="button" id="undo" hidden>{t('shortlist.undoClear')}</button>
+        <a class="btn" href={`${t.home}search/area/`}>{t('home.byArea')}</a>
+        <a class="btn" data-variant="outline" href={`${t.home}results/`}>{t('nav.allListings')}</a>
       </section>
     </section>
   </template>
 </Base>
 
 <script>
-  import { bestOf, byWalk, findRooms, type ComparedRoom } from '../lib/compare';
-  import { costHtml, STAYS, unitCost } from '../lib/cost';
-  import { categoryLabel, isNew, loadIndex, OPERATORS, price } from '../lib/filter';
-  import { queryString } from '../lib/form';
-  import { esc, floorLabel, plural, roomName, yen } from '../lib/format';
-  import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
-  import { SAVED_CHANGED, saveButton, savedRooms, setSavedRooms, syncSaved } from '../lib/shortlist';
-  import type { SearchIndex } from '../lib/types';
+  import { bestOf, byWalk, findRooms, type ComparedRoom } from '../../lib/compare';
+  import { costHtml, STAYS, unitCost } from '../../lib/cost';
+  import { categoryLabel, isNew, loadIndex, OPERATORS, price } from '../../lib/filter';
+  import { queryString } from '../../lib/form';
+  import { esc, floorLabel, roomName, yen } from '../../lib/format';
+  import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../../lib/listing';
+  import { t } from '../../lib/page-lang';
+  import { SAVED_CHANGED, saveButton, savedRooms, setSavedRooms, syncSaved } from '../../lib/shortlist';
+  import type { SearchIndex } from '../../lib/types';
 
-  const base = import.meta.env.BASE_URL;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const compare = $('compare');
   const staySel = $<HTMLSelectElement>('stay');
   const params = new URLSearchParams(location.search);
   /** Rooms in the address: a list someone shared. */
   const shared = [...new Set(params.getAll('room'))];
-  const STRUCTURE = { wood: 'Wood', steel: 'Steel frame', rc: 'Reinforced concrete' } as const;
+  const STRUCTURE = { wood: 'structure.wood', steel: 'structure.steel', rc: 'structure.rc' } as const;
 
   const stay = Number(params.get('stay'));
   if (STAYS.includes(stay)) staySel.value = String(stay);
@@ -90,27 +92,27 @@ const base = import.meta.env.BASE_URL;
         .map((r, i) => `<td data-room="${esc(r.key)}"${best.has(i) ? ' class="best"' : ''}>${cell(r, i) || '—'}</td>`)
         .join('')}</tr>`;
     return `<div class="card py-0"><div class="table-container"><table class="table compare">
-      <thead><tr><th><span class="sr-only">Room</span></th>${rooms
+      <thead><tr><th><span class="sr-only">${t('room.label')}</span></th>${rooms
         .map(({ key, p, u }) => `<th scope="col" data-room="${esc(key)}">
           <div class="flex items-start justify-between gap-2">
-            <span class="kind">${esc(categoryLabel(p.c))} · ${OPERATORS[p.o].name}</span>${saveButton(key, u.n)}
+            <span class="kind">${esc(categoryLabel(p.c, t))} · ${t(OPERATORS[p.o].name)}</span>${saveButton(key, u.n, t)}
           </div>
-          <a class="font-semibold hover:text-primary" href="${buildingUrl(base, p, months)}">${esc(p.n)}</a>
-          <div class="mt-1">${extLink(u.l, `Room ${esc(roomName(u.n))}`, 'link')}</div>
+          <a class="font-semibold hover:text-primary" href="${buildingUrl(t.home, p, months)}">${esc(p.n)}</a>
+          <div class="mt-1">${extLink(u.l, t('room.number', { number: esc(roomName(u.n, t)) }), 'link')}</div>
         </th>`)
         .join('')}</tr></thead>
       <tbody>
-        ${row('Status', ({ u }) => statusHtml(u, isNew(u.fs, index.updated)) + genderHtml(u, index))}
-        ${row('Monthly', ({ u }) => monthlyHtml(u), bestOf(rooms.map(({ u }) => price(u)), 'low'))}
-        ${row(plural(months, 'month'), (_, i) => costHtml(costs[i]), bestOf(costs.map((c) => (c?.partial ? null : c?.total)), 'low'))}
-        ${row('Contract fee', ({ u }) => (u.fe != null ? yen(u.fe) : u.ic != null ? `${yen(u.ic)}<div class="text-xs text-muted-foreground">all upfront costs, first month included</div>` : 'Not stated'))}
-        ${row('Moving-out fee', ({ p }) => (p.mo ? yen(p.mo) : ''))}
-        ${row('Size', ({ u }) => (u.sz != null ? `${u.sz}㎡` : ''), bestOf(rooms.map(({ u }) => u.sz), 'high'))}
-        ${row('Walk to station', ({ p }) => byWalk(p).slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${walk} min` : ''}</div>`).join(''), bestOf(walks, 'low'))}
-        ${row('Area', ({ p }) => esc(p.w ?? ''))}
-        ${row('Room type', ({ u }) => esc(u.rt ?? ''))}
-        ${row('Floor', ({ u }) => floorLabel(u.f))}
-        ${row('Building', ({ p }) => [p.b ? STRUCTURE[p.b as keyof typeof STRUCTURE] : '', p.y ? `built ${p.y}` : ''].filter(Boolean).join(', '))}
+        ${row(t('room.status'), ({ u }) => statusHtml(u, isNew(u.fs, index.updated), t) + genderHtml(u, index, t))}
+        ${row(t('room.monthly'), ({ u }) => monthlyHtml(u, t), bestOf(rooms.map(({ u }) => price(u)), 'low'))}
+        ${row(t.count(months, 'month'), (_, i) => costHtml(costs[i], t), bestOf(costs.map((c) => (c?.partial ? null : c?.total)), 'low'))}
+        ${row(t('cost.contractFee'), ({ u }) => (u.fe != null ? yen(u.fe) : u.ic != null ? `${yen(u.ic)}<div class="text-xs text-muted-foreground">${t('cost.upfrontAll')}</div>` : t('common.notStated')))}
+        ${row(t('cost.movingOut'), ({ p }) => (p.mo ? yen(p.mo) : ''))}
+        ${row(t('room.size'), ({ u }) => (u.sz != null ? `${u.sz}㎡` : ''), bestOf(rooms.map(({ u }) => u.sz), 'high'))}
+        ${row(t('filters.walk'), ({ p }) => byWalk(p).slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${t('station.minutes', { n: walk })}` : ''}</div>`).join(''), bestOf(walks, 'low'))}
+        ${row(t('room.area'), ({ p }) => esc(p.w ?? ''))}
+        ${row(t('room.type'), ({ u }) => esc(t.data(u.rt ?? '')))}
+        ${row(t('room.floor'), ({ u }) => floorLabel(u.f))}
+        ${row(t('building.label'), ({ p }) => [p.b ? t(STRUCTURE[p.b as keyof typeof STRUCTURE]) : '', p.y ? t('building.builtIn', { year: p.y }) : ''].filter(Boolean).join(t('join.comma')))}
       </tbody>
     </table></div></div>`;
   }
@@ -131,20 +133,20 @@ const base = import.meta.env.BASE_URL;
   async function render() {
     let index: SearchIndex;
     try {
-      index = await loadIndex(base);
+      index = await loadIndex(t);
     } catch (err) {
-      compare.innerHTML = `<section class="empty border"><header><h2>Could not load listings</h2><p>${esc(err)}</p></header></section>`;
+      compare.innerHTML = `<section class="empty border"><header><h2>${t('listings.failed')}</h2><p>${esc(err)}</p></header></section>`;
       return;
     }
     const { rooms, gone } = findRooms(index, keys);
     listed = rooms.map((r) => r.key);
-    $('headline').textContent = shared.length ? 'Shared shortlist' : 'Shortlist';
+    $('headline').textContent = t(shared.length ? 'shortlist.shared' : 'nav.shortlist');
     $('subline').textContent = [
-      rooms.length ? plural(rooms.length, 'room') : '',
-      shared.length ? 'Someone shared these rooms with you. Your own list is unchanged.' : 'Saved in this browser only.',
+      rooms.length ? t.count(rooms.length, 'room') : '',
+      t(shared.length ? 'shortlist.sharedText' : 'shortlist.text'),
     ].filter(Boolean).join(' · ');
     $('gone').hidden = !gone.length;
-    $('gone-text').textContent = `${plural(gone.length, 'room')} no longer listed.`;
+    $('gone-text').textContent = t('shortlist.gone', { rooms: t.count(gone.length, 'room') });
     $('forget').hidden = shared.length > 0;
     $('tools').hidden = !rooms.length;
     $('clear').hidden = shared.length > 0;
@@ -168,13 +170,17 @@ const base = import.meta.env.BASE_URL;
   const shareUrl = () =>
     location.origin + location.pathname + queryString(new URLSearchParams([...toShare().map((k) => ['room', k]), ['stay', staySel.value]]));
 
-  staySel.addEventListener('change', render);
+  staySel.addEventListener('change', () => {
+    params.set('stay', staySel.value);
+    history.replaceState(null, '', queryString(params)); // for Back, and the other language
+    render();
+  });
   $('copy').addEventListener('click', async () => {
     const button = $('copy');
     try {
       await navigator.clipboard.writeText(shareUrl());
-      button.textContent = 'Link copied';
-      setTimeout(() => (button.textContent = 'Copy link'), 2000);
+      button.textContent = t('shortlist.copied');
+      setTimeout(() => (button.textContent = t('shortlist.copy')), 2000);
     } catch {
       // No clipboard access: show the link to copy by hand
       $('link-field').hidden = false;
@@ -190,7 +196,7 @@ const base = import.meta.env.BASE_URL;
     render();
   });
   $('forget').addEventListener('click', async () => {
-    const { gone } = findRooms(await loadIndex(base), keys);
+    const { gone } = findRooms(await loadIndex(t), keys);
     keys = keys.filter((k) => !gone.includes(k));
     setSavedRooms(savedRooms().filter((k) => !gone.includes(k)));
     render();

@@ -3,30 +3,47 @@ import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { getData } from '../lib/data';
 import { OPERATORS } from '../lib/filter';
+import { operatorUrl, translator } from '../lib/i18n';
 import { icon } from '../lib/icons';
+import type { Operator } from '../lib/types';
 
 interface Props {
   title?: string;
   description?: string;
   /** Keep the page out of search engines. */
   noindex?: boolean;
+  /** The page is only made once, in English and Japanese together. */
+  bilingual?: boolean;
 }
+const t = translator(Astro.params.lang);
 const SITE_NAME = 'Heya Search';
 const {
   title,
-  description = 'Search every Oakhouse and Xross House share house, social residence and furnished apartment by area or train line.',
+  description = t('home.description'),
   noindex = false,
+  bilingual = false,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const pageTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const { meta } = getData();
 const updated = meta.updated
-  ? new Date(meta.updated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tokyo' }) + ' JST'
-  : 'not yet';
+  ? new Date(meta.updated).toLocaleString(t.lang === 'ja' ? 'ja-JP' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tokyo' }) + ' JST'
+  : t('footer.notUpdated');
+
+// The same page in both languages
+const url = (path: string) => new URL(path, Astro.site).href;
+const page = bilingual ? '' : Astro.url.pathname.slice(t.home.length);
+const languages = [
+  { lang: 'en', name: 'English', path: translator('en').home + page },
+  { lang: 'ja', name: '日本語', path: translator('ja').home + page },
+];
+const other = languages.find((l) => l.lang !== t.lang)!;
+
+const operatorLink = (o: Operator) => `<a class="link" href="${operatorUrl(OPERATORS[o].url, t.lang)}">${OPERATORS[o].site}</a>`;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={t.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,16 +59,26 @@ const updated = meta.updated
     </script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={url(Astro.url.pathname)} />
+          {languages.map((l) => <link rel="alternate" hreflang={l.lang} href={url(l.path)} />)}
+        </>
+      )
+    }
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="sitemap" href={`${base}sitemap.xml`} />
     {/* Preview when a link is shared. The picture is made from scripts/preview-image.html. */}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:title" content={title ?? 'Find a furnished room in Japan'} />
+    <meta property="og:title" content={title ?? t('home.title')} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
-    <meta property="og:image" content={new URL(`${base}preview.png`, Astro.site)} />
+    <meta property="og:url" content={url(Astro.url.pathname)} />
+    <meta property="og:locale" content={t.lang === 'ja' ? 'ja_JP' : 'en_GB'} />
+    <meta property="og:image" content={url(`${base}preview.png`)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Heya Search: find a furnished room in Japan" />
@@ -59,25 +86,32 @@ const updated = meta.updated
   </head>
   <body class="min-h-screen">
     <header class="site-header border-b bg-background/95 backdrop-blur">
-      <div class="wrap flex min-h-14 items-center gap-4">
-        <a class="brand flex items-center gap-2 font-semibold text-foreground" href={base}>
+      <div class="wrap flex min-h-14 items-center gap-x-1 sm:gap-x-4">
+        <a class="brand flex items-center gap-2 font-semibold text-foreground" href={t.home}>
           <span class="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></svg>
           </span>
           {SITE_NAME}
         </a>
-        <nav class="site-nav flex gap-1" aria-label="Main">
-          <a class="btn" data-variant="ghost" data-size="sm" href={`${base}search/area/`}>By area</a>
-          <a class="btn" data-variant="ghost" data-size="sm" href={`${base}search/line/`}>By line &amp; station</a>
-          <a class="btn" data-variant="ghost" data-size="sm" href={`${base}results/`}>All listings</a>
-          <a class="btn" data-variant="ghost" data-size="sm" href={`${base}map/`}>Map</a>
+        <nav class="site-nav flex gap-1" aria-label={t('nav.label')}>
+          <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}search/area/`}>{t('nav.byArea')}</a>
+          <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}search/line/`}>{t('nav.byLine')}</a>
+          <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}results/`}>{t('nav.allListings')}</a>
+          <a class="btn" data-variant="ghost" data-size="sm" href={`${t.home}map/`}>{t('nav.map')}</a>
         </nav>
-        <a class="btn ml-auto" data-variant="ghost" data-size="sm" href={`${base}shortlist/`}>
+        <a class="btn relative ml-auto" data-variant="ghost" data-size="sm" href={`${t.home}shortlist/`}>
           <Fragment set:html={icon('heart', 16)} />
-          <span class="max-sm:sr-only">Shortlist</span>
-          <span class="badge" data-saved-count hidden></span>
+          <span class="max-sm:sr-only">{t('nav.shortlist')}</span>
+          <span class="badge max-sm:absolute max-sm:top-0 max-sm:-right-1 max-sm:h-4 max-sm:px-1 max-sm:text-[10px]" data-saved-count hidden></span>
         </a>
-        <button class="btn theme-toggle" data-variant="ghost" data-size="icon" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        {
+          !bilingual && (
+            <a class="btn max-sm:px-1.5" data-variant="ghost" data-size="sm" href={other.path} lang={other.lang} hreflang={other.lang} data-language>
+              {other.name}
+            </a>
+          )
+        }
+        <button class="btn theme-toggle" data-variant="ghost" data-size="icon" type="button" aria-label={t('theme.toDark')} title={t('theme.toDark')}>
           <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
           <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
         </button>
@@ -88,22 +122,33 @@ const updated = meta.updated
     </main>
     <footer class="mt-16 border-t">
       <div class="wrap space-y-1 py-8 text-sm text-muted-foreground">
-        <p>
-          An unofficial search for listings from <a class="link" href={OPERATORS.o.url}>{OPERATORS.o.site}</a> and{' '}
-          <a class="link" href={OPERATORS.x.url}>{OPERATORS.x.site}</a>. Each room links to its page on the operator's site, where
-          you'll find photos and full details. Prices and vacancies change; always confirm there before applying.
-        </p>
-        <p>
-          Data updated {updated}. Station data © <a class="link" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
-        </p>
+        <p
+          set:html={t(
+            'footer.about',
+            { oakhouse: operatorLink('o'), xross: operatorLink('x') },
+          )}
+        />
+        <p
+          set:html={t('footer.data', {
+            time: updated,
+            osm: `<a class="link" href="https://www.openstreetmap.org/copyright">${t('footer.osm')}</a>`,
+          })}
+        />
       </div>
     </footer>
   </body>
 </html>
 
 <script>
+  import { t } from '../lib/page-lang';
   import { setupShortlist } from '../lib/shortlist';
   setupShortlist();
+
+  // The other language keeps the current search, which can change after the page has loaded
+  const language = document.querySelector<HTMLAnchorElement>('[data-language]');
+  for (const event of ['pointerdown', 'focus', 'click']) {
+    language?.addEventListener(event, () => (language.search = location.search));
+  }
 
   // Header light/dark toggle: flips the effective theme and remembers it.
   const root = document.documentElement;
@@ -111,7 +156,7 @@ const updated = meta.updated
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => root.classList.contains('dark');
   const label = () => {
-    const text = isDark() ? 'Switch to light mode' : 'Switch to dark mode';
+    const text = t(isDark() ? 'theme.toLight' : 'theme.toDark');
     button?.setAttribute('aria-label', text);
     button?.setAttribute('title', text);
   };

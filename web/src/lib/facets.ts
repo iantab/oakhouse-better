@@ -3,6 +3,7 @@
 // that fails exactly one group counts only for that group's options (picking one could bring it in).
 import { eachCandidate, FILTERS, type Query } from './filter';
 import { num } from './format';
+import type { Translator } from './i18n';
 import type { SearchIndex } from './types';
 
 export interface Facets {
@@ -48,7 +49,6 @@ export function facetCounts(index: SearchIndex, q: Query, options: [field: strin
 
 // ------------------------------------------------------------------------------------ the form
 
-const TITLE = 'No rooms match with this option';
 const formOptions = new WeakMap<HTMLFormElement, [string, string][]>();
 
 /** Every checkbox and dropdown option of a filter form, as [field, value]. */
@@ -80,13 +80,13 @@ export function clearFacets(form: HTMLFormElement) {
  * and unticked boxes and unselected dropdown options with no rooms are greyed out. Ticked boxes and the
  * current dropdown values stay usable, so the user can always back out. Returns the counts.
  */
-export function showFacets(form: HTMLFormElement, index: SearchIndex, q: Query): Facets {
+export function showFacets(form: HTMLFormElement, index: SearchIndex, q: Query, t: Translator): Facets {
   const facets = facetCounts(index, q, optionsOf(form));
   clearFacets(form);
   const dead = (el: HTMLInputElement | HTMLOptionElement) => {
     el.disabled = true;
     el.setAttribute('data-dead', '');
-    if (el instanceof HTMLInputElement) el.closest('label')?.setAttribute('title', TITLE);
+    if (el instanceof HTMLInputElement) el.closest('label')?.setAttribute('title', t('filters.noMatch'));
   };
   for (const box of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"][name]')) {
     const n = facets.counts.get(facetKey(box.name, box.value));

@@ -1,18 +1,20 @@
 ---
+import { translator } from '../lib/i18n';
+
 // List | Map switch on the results and map pages. The page's script keeps the link on the current search
 // with syncViewSwitch() in lib/form.ts.
 interface Props {
   current: 'list' | 'map';
 }
 const { current } = Astro.props;
-const base = import.meta.env.BASE_URL;
+const t = translator(Astro.params.lang);
 const views = [
-  { key: 'list', label: 'List', href: `${base}results/` },
-  { key: 'map', label: 'Map', href: `${base}map/` },
+  { key: 'list', label: t('view.list'), href: `${t.home}results/` },
+  { key: 'map', label: t('nav.map'), href: `${t.home}map/` },
 ];
 ---
 
-<nav class="button-group" aria-label="View">
+<nav class="button-group" aria-label={t('view.label')}>
   {
     views.map((v) =>
       v.key === current ? (

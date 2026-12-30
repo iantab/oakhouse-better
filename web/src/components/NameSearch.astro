@@ -1,39 +1,44 @@
 ---
 // Search box for a station, area or building by name (home page). Suggestions are plain links under the box.
+import { translator } from '../lib/i18n';
 import { icon } from '../lib/icons';
+
+const t = translator(Astro.params.lang);
+const label = t('names.label');
 ---
 
-<form class="name-search" role="search" data-base={import.meta.env.BASE_URL}>
-  <label class="sr-only" for="name-search">Station, area or building name</label>
+<form class="name-search" role="search">
+  <label class="sr-only" for="name-search">{label}</label>
   <div class="relative">
     <Fragment set:html={icon('search', 18, 'search-icon')} />
-    <input class="input" id="name-search" type="search" autocomplete="off" spellcheck="false" placeholder="Station, area or building name" aria-controls="name-matches" />
+    <input class="input" id="name-search" type="search" autocomplete="off" spellcheck="false" placeholder={label} aria-controls="name-matches" />
   </div>
   <div class="matches" id="name-matches" hidden></div>
   <p class="sr-only" role="status"></p>
 </form>
 
 <script>
-  import { esc, num, plural } from '../lib/format';
+  import { esc, num } from '../lib/format';
+  import type { Text } from '../lib/i18n';
   import { icon, type IconName } from '../lib/icons';
   import { searchNames, type NameEntry, type NameKind } from '../lib/names';
+  import { t } from '../lib/page-lang';
 
-  const KINDS: Record<NameKind, [label: string, icon: IconName]> = {
-    station: ['Stations', 'train'],
-    area: ['Areas', 'pin'],
-    building: ['Buildings', 'home'],
+  const KINDS: Record<NameKind, [label: Text, icon: IconName]> = {
+    station: ['names.stations', 'train'],
+    area: ['names.areas', 'pin'],
+    building: ['names.buildings', 'home'],
   };
 
   const form = document.querySelector<HTMLFormElement>('.name-search')!;
   const input = form.querySelector('input')!;
   const panel = form.querySelector<HTMLElement>('.matches')!;
   const status = form.querySelector<HTMLElement>('[role="status"]')!;
-  const base = form.dataset.base!;
   const links = () => [...panel.querySelectorAll('a')];
 
   let names: Promise<NameEntry[]> | null = null;
   function loadNames() {
-    names ??= fetch(`${base}names.json`).then((r) => {
+    names ??= fetch(`${t.home}names.json`).then((r) => {
       if (!r.ok) throw new Error(`names: HTTP ${r.status}`);
       return r.json();
     });
@@ -57,19 +62,20 @@ import { icon } from '../lib/icons';
     try {
       const matches = searchNames(await loadNames(), text);
       const total = matches.reduce((n, m) => n + m.total, 0);
-      message = total ? `${plural(total, 'match', 'matches')}` : `Nothing found for “${text.trim()}”.`;
+      message = total ? t.count(total, 'match') : t('names.none', { text: text.trim() });
       html = matches
         .map(({ kind, entries, total }) => {
-          const [label, symbol] = KINDS[kind];
+          const [text, symbol] = KINDS[kind];
+          const label = t(text);
           const more = total - entries.length;
           return `<section aria-label="${label}">
-            <h2>${label}${more ? ` <span class="count">${entries.length} of ${num(total)}</span>` : ''}</h2>
-            <ul>${entries.map(([, name, detail, path]) => `<li><a href="${esc(base + path)}">${icon(symbol, 16)}<span><strong>${esc(name)}</strong><small>${esc(detail)}</small></span></a></li>`).join('')}</ul>
+            <h2>${label}${more ? ` <span class="count">${t('names.shown', { n: entries.length, total: num(total) })}</span>` : ''}</h2>
+            <ul>${entries.map(([, name, detail, path]) => `<li><a href="${esc(t.home + path)}">${icon(symbol, 16)}<span><strong>${esc(name)}</strong><small>${esc(detail)}</small></span></a></li>`).join('')}</ul>
           </section>`;
         })
         .join('');
     } catch {
-      message = 'The names could not be loaded. Check your connection and try again.';
+      message = t('names.failed');
       html = '';
     }
     if (mine !== turn) return false;

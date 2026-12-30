@@ -1,0 +1,133 @@
+---
+// Every listing on a map of Japan. The sidebar holds the same filters as /results/; changing one
+// re-filters the map straight away. Clicking a building opens a popup linking to its page.
+import Base from '../../layouts/Base.astro';
+import ConditionsFields from '../../components/ConditionsFields.astro';
+import StaleNotice from '../../components/StaleNotice.astro';
+import ViewSwitch from '../../components/ViewSwitch.astro';
+import { locationNames } from '../../lib/data';
+import { bothLanguages, translator } from '../../lib/i18n';
+
+export const getStaticPaths = bothLanguages;
+
+const t = translator(Astro.params.lang);
+---
+
+<Base title={t('nav.map')} description={t('map.description')}>
+  <StaleNotice />
+
+  <div class="map-layout">
+    <aside id="filters">
+      <form class="card" data-size="sm" id="filter-form" data-names={JSON.stringify(locationNames(t.lang))}>
+        <header>
+          <h2>{t('filters.title')}</h2>
+          <p>{t('filters.location')} <strong class="text-foreground" id="location">{t('location.anywhere')}</strong> · <a class="link" id="change-link" href={`${t.home}search/area/`}>{t('location.change')}</a></p>
+          <p>{t('map.updates')}</p>
+        </header>
+        {/* The map has no order, but switching back to the list should keep the one picked there */}
+        <input type="hidden" name="sort" />
+        <section>
+          <ConditionsFields compact />
+        </section>
+        <footer>
+          <button class="btn w-full" data-variant="outline" type="reset" id="reset">{t('map.clearFilters')}</button>
+        </footer>
+      </form>
+    </aside>
+
+    <section class="map-panel">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl font-semibold tracking-tight">{t('nav.map')}</h1>
+          <span class="badge" data-variant="secondary" id="count" aria-live="polite">{t('listings.loading')}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="legend"><span class="dot dot-o"></span>{t('operator.oakhouse')}</span>
+          <span class="legend"><span class="dot dot-x"></span>{t('operator.xross')}</span>
+          <span class="legend"><span class="dot dot-both"></span>{t('map.both')}</span>
+          <ViewSwitch current="map" />
+          <button class="btn filter-toggle" data-variant="outline" data-size="sm" type="button" id="filter-toggle" aria-controls="filters" aria-expanded="false">{t('filters.title')}</button>
+        </div>
+      </div>
+      <p class="mb-3 text-sm text-muted-foreground" id="unplaced" hidden>
+        <span id="unplaced-text"></span> <a class="link" href={`${t.home}results/`} data-view-link>{t('map.unplacedLink')}</a>
+      </p>
+      <div id="map" class="map-canvas"></div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { describeLocation, formToParams, pickerUrl, queryString, setupFilterForm, syncFormFromUrl, syncViewSwitch, type LocationNames } from '../../lib/form';
+  import { hasLocation, loadIndex, parseQuery, search, type Group } from '../../lib/filter';
+  import { showFacets } from '../../lib/facets';
+  import type { BuildingMap } from '../../lib/map';
+  import { t } from '../../lib/page-lang';
+
+  const form = document.getElementById('filter-form') as HTMLFormElement;
+  const count = document.getElementById('count')!;
+  const initial = new URLSearchParams(location.search);
+  const names: LocationNames = JSON.parse(form.dataset.names!);
+  setupFilterForm(form, initial);
+
+  // The map library is big, so it loads on its own: the filters, count and List link work without waiting for it
+  let map: BuildingMap | null = null;
+  let shown: { groups: Group[]; stay: number | null } = { groups: [], stay: null };
+  async function startMap() {
+    const canvas = document.getElementById('map')!;
+    try {
+      const { createMap } = await import('../../lib/map');
+      map = createMap(canvas, t);
+      map.setGroups(shown.groups, shown.stay);
+    } catch (err) {
+      // No WebGL (hardware acceleration off, an old device), or the download failed
+      canvas.innerHTML = `<p class="p-6 text-sm text-muted-foreground">${t('map.failed', { list: `<strong>${t('view.list')}</strong>` })}</p>`;
+      console.error(err);
+    }
+  }
+  const indexP = loadIndex(t);
+
+  async function update(params: URLSearchParams) {
+    document.getElementById('location')!.textContent = describeLocation(params, names, t);
+    (document.getElementById('change-link') as HTMLAnchorElement).href = pickerUrl(t.home, params);
+    syncViewSwitch(params);
+    try {
+      const index = await indexP;
+      const q = parseQuery(params);
+      const { groups, unitCount } = search(index, q);
+      shown = { groups, stay: q.stay };
+      map?.setGroups(groups, q.stay);
+      count.textContent = t('results.count', { rooms: t.count(unitCount, 'room'), places: t.count(groups.length, 'building') });
+      const unplaced = groups.filter((g) => !hasLocation(g.prop)).length;
+      document.getElementById('unplaced')!.hidden = !unplaced;
+      document.getElementById('unplaced-text')!.textContent = t('map.unplaced', {
+        buildings: t.count(unplaced, 'building'),
+      });
+      showFacets(form, index, q, t);
+    } catch (err) {
+      count.textContent = t('listings.failed');
+      console.error(err);
+    }
+  }
+
+  function fromForm() {
+    const params = formToParams(form);
+    history.replaceState(null, '', queryString(params) || location.pathname);
+    update(params);
+  }
+
+  form.addEventListener('change', fromForm);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  // "Clear filters": back to the defaults (the reset event fires before the inputs change). The list's sort
+  // order isn't a filter, so it stays.
+  form.addEventListener('reset', () => {
+    const sort = formToParams(form).get('sort');
+    setTimeout(() => {
+      syncFormFromUrl(form, new URLSearchParams(sort ? { sort } : {}));
+      fromForm();
+    });
+  });
+
+  update(initial);
+  startMap();
+</script>
