@@ -34,95 +34,100 @@ const { areas } = getData(t.lang);
       <p>{t('areas.text')}</p>
     </header>
     <section>
-      <div class="accordion">
+      {/* The prefecture's box lies on top of the row that opens its list, not inside it: screen readers
+          can skip a box that is inside a <summary>. Both sit in the same grid row. */}
+      <div class="accordion box-rows">
         {
           areas.map((pref, i) => (
-            <details open={i === 0}>
-              <summary>
-                <label class="label">
-                  <input class="input" type="checkbox" name="area" value={pref.slug} />
-                  {pref.name} <span class="count">{num(pref.units)}</span>
-                </label>
-                <Chevron />
-              </summary>
-              <section class="flex flex-col gap-6 ps-6">
-                {pref.slug === 'tokyo' ? (
-                  (() => {
-                    const { wards23, rest } = groupTokyo(pref);
-                    const paths = (ws: { path: string }[]) => ws.map((w) => w.path).join(' ');
-                    return (
-                      <>
-                        {wards23.groups.length > 0 && (
-                          <fieldset class="fieldset">
-                            <legend>
-                              <label class="label">
-                                <input class="input" type="checkbox" data-children={paths(wards23.groups.flatMap((g) => g.wards))} />
-                                {t('areas.tokyo23')} <span class="count">{num(wards23.units)}</span>
-                              </label>
-                            </legend>
-                            {wards23.groups.map((g) => (
-                              <div class="flex flex-col gap-3 ps-6">
+            <>
+              <label class="label" style={`grid-row: ${i + 1}`}>
+                <input class="input" type="checkbox" name="area" value={pref.slug} />
+                {pref.name} <span class="count">{num(pref.units)}</span>
+              </label>
+              <details open={i === 0} style={`grid-row: ${i + 1}`}>
+                <summary>
+                  <span class="sr-only">{t('areas.open', { place: pref.name })}</span>
+                  <Chevron />
+                </summary>
+                <section class="flex flex-col gap-6 ps-6">
+                  {pref.slug === 'tokyo' ? (
+                    (() => {
+                      const { wards23, rest } = groupTokyo(pref);
+                      const paths = (ws: { path: string }[]) => ws.map((w) => w.path).join(' ');
+                      return (
+                        <>
+                          {wards23.groups.length > 0 && (
+                            <fieldset class="fieldset">
+                              <legend>
                                 <label class="label">
-                                  <input class="input" type="checkbox" data-children={paths(g.wards)} />
-                                  {t(g.name)} <span class="count">{num(g.units)}</span>
+                                  <input class="input" type="checkbox" data-children={paths(wards23.groups.flatMap((g) => g.wards))} />
+                                  {t('areas.tokyo23')} <span class="count">{num(wards23.units)}</span>
                                 </label>
-                                <div class="checks ps-6">
-                                  {g.wards.map((w) => (
-                                    <label class="label font-normal">
-                                      <input class="input" type="checkbox" name="area" value={w.path} />
-                                      {w.name} <span class="count">{num(w.units)}</span>
-                                    </label>
-                                  ))}
+                              </legend>
+                              {wards23.groups.map((g) => (
+                                <div class="flex flex-col gap-3 ps-6">
+                                  <label class="label">
+                                    <input class="input" type="checkbox" data-children={paths(g.wards)} />
+                                    {t(g.name)} <span class="count">{num(g.units)}</span>
+                                  </label>
+                                  <div class="checks ps-6">
+                                    {g.wards.map((w) => (
+                                      <label class="label font-normal">
+                                        <input class="input" type="checkbox" name="area" value={w.path} />
+                                        {w.name} <span class="count">{num(w.units)}</span>
+                                      </label>
+                                    ))}
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
-                          </fieldset>
-                        )}
-                        {rest.wards.length > 0 && (
-                          <fieldset class="fieldset">
-                            <legend>
-                              <label class="label">
-                                <input class="input" type="checkbox" data-children={paths(rest.wards)} />
-                                {t('areas.tokyoRest')} <span class="count">{num(rest.units)}</span>
-                              </label>
-                            </legend>
-                            <div class="checks ps-6">
-                              {rest.wards.map((w) => (
-                                <label class="label font-normal">
-                                  <input class="input" type="checkbox" name="area" value={w.path} />
-                                  {w.name} <span class="count">{num(w.units)}</span>
-                                </label>
                               ))}
-                            </div>
-                          </fieldset>
+                            </fieldset>
+                          )}
+                          {rest.wards.length > 0 && (
+                            <fieldset class="fieldset">
+                              <legend>
+                                <label class="label">
+                                  <input class="input" type="checkbox" data-children={paths(rest.wards)} />
+                                  {t('areas.tokyoRest')} <span class="count">{num(rest.units)}</span>
+                                </label>
+                              </legend>
+                              <div class="checks ps-6">
+                                {rest.wards.map((w) => (
+                                  <label class="label font-normal">
+                                    <input class="input" type="checkbox" name="area" value={w.path} />
+                                    {w.name} <span class="count">{num(w.units)}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          )}
+                        </>
+                      );
+                    })()
+                  ) : (
+                    pref.children.map((region) => (
+                      <fieldset class="fieldset">
+                        <legend>
+                          <label class="label">
+                            <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}`} />
+                            {region.name} <span class="count">{num(region.units)}</span>
+                          </label>
+                        </legend>
+                        {region.children.length > 0 && (
+                          <div class="checks ps-6">
+                            {region.children.map((ward) => (
+                              <label class="label font-normal">
+                                <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}/${ward.slug}`} />
+                                {ward.name} <span class="count">{num(ward.units)}</span>
+                              </label>
+                            ))}
+                          </div>
                         )}
-                      </>
-                    );
-                  })()
-                ) : (
-                  pref.children.map((region) => (
-                    <fieldset class="fieldset">
-                      <legend>
-                        <label class="label">
-                          <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}`} />
-                          {region.name} <span class="count">{num(region.units)}</span>
-                        </label>
-                      </legend>
-                      {region.children.length > 0 && (
-                        <div class="checks ps-6">
-                          {region.children.map((ward) => (
-                            <label class="label font-normal">
-                              <input class="input" type="checkbox" name="area" value={`${pref.slug}/${region.slug}/${ward.slug}`} />
-                              {ward.name} <span class="count">{num(ward.units)}</span>
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </fieldset>
-                  ))
-                )}
-              </section>
-            </details>
+                      </fieldset>
+                    ))
+                  )}
+                </section>
+              </details>
+            </>
           ))
         }
       </div>

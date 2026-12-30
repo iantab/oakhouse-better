@@ -35,6 +35,11 @@
   :is(.fieldset, .accordion) .label > .input[type='checkbox'] { @apply size-5; }
   :is(.fieldset, .accordion) .label > .input[type='checkbox']:checked::after { @apply size-4 mask-size-[1rem]; }
   .accordion > details > summary { @apply items-center; }
+  /* Rows with a box on top of the summary that opens them (area picker) */
+  .accordion.box-rows { @apply grid grid-cols-[minmax(0,1fr)]; }
+  .accordion.box-rows > * { @apply col-start-1; }
+  .accordion.box-rows > .label { @apply z-1 mt-4.25 w-fit self-start; }
+  .accordion.box-rows > details > summary { @apply min-h-17.5; }
   /* Options that would leave no matching rooms (showFacets() in lib/facets.ts) */
   :is(.fieldset, .accordion) .label:has(> .input:disabled) { @apply cursor-not-allowed opacity-50 hover:bg-transparent; }
   /* Basecoat's checkbox has no indeterminate look; the area picker's parent boxes need one */
