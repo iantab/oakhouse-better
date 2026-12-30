@@ -78,5 +78,37 @@ def test_brokered_apartment():
     assert (room["id"], room["status"], room["rent"], room["maintenance"], room["monthly_total"]) == ("1003", "available", 70000, 8000, 78000)
     assert (room["size_m2"], am.floor_number(room), room["type_key"]) == (16.5, 10, "card")
     keys = am.unit_amenities(p, room, set(), {"no_deposit"})
-    assert {"private_bath", "balcony", "floor2", "no_key_money"} <= keys
+    assert {"private_bath", "private_kitchen", "balcony", "floor2", "no_key_money"} <= keys
     assert "no_deposit" not in keys  # the unit's own fees win over the building's terms
+
+
+def lease(plan="1K", fees=None, terms=(), **facilities):
+    """Amenities of a room in a brokered apartment that lists these facilities."""
+    label = lambda names: [{"label": n, "icon": None} for n in names]
+    p = {"kind": "apartment", "terms": label(terms), "room_types": [], "shared_facilities": {}}
+    room = {"type_key": "card", "floor_plan": plan, "features": [], "requirements": [], "attrs": {}, "fees": fees or {},
+            "facilities": {category: label(names) for category, names in facilities.items()}}
+    return am.unit_amenities(p, room, *am.property_amenities(p))
+
+
+@pytest.mark.parametrize("plan, kitchen", [("1R", True), ("1K", True), ("2SLDK", True), (None, False)])
+def test_kitchen_of_a_brokered_apartment(plan, kitchen):
+    assert ("private_kitchen" in lease(plan)) == kitchen
+
+
+def test_brokered_apartment_that_lists_little():
+    assert {"private_bath", "private_toilet"} <= lease(water=["Separated bath and toilet", "Separate basin"])
+    keys = lease(water=["Washlet"])
+    assert "private_toilet" in keys and "private_bath" not in keys
+    assert {"internet", "free_internet"} <= lease(internet=["Internet available", "Internet usage fee: free"])
+    assert "free_internet" not in lease(internet=["Internet available"])
+
+
+def test_guarantor_company():
+    assert "no_guarantor" not in lease(terms=["No guarantor", "Guarantor Company Required"])
+    assert "no_guarantor" in lease(terms=["No guarantor", "No guarantor company"])
+
+
+def test_free_rent_is_a_campaign():
+    assert "campaign" in lease(fees={"Free Rent": "1month"})
+    assert "campaign" not in lease(fees={"Free Rent": "None"}) | lease()

@@ -59,7 +59,7 @@ AMENITIES: list[tuple[str, str, str, set[str], str | None]] = [
     ("short_term", "Short-term OK", "contract", {"monthly"}, r"Short-Term Rental|Monthly available"),
     ("no_deposit", "No security deposit", "contract", set(), r"^No security deposit$"),
     ("no_key_money", "No key money", "contract", set(), r"^No Key Money$"),
-    ("no_guarantor", "No guarantor needed", "contract", set(), r"^No guarantor( company)?$"),
+    ("no_guarantor", "No guarantor needed", "contract", set(), r"^No guarantor company$"),  # and so no guarantor
     ("no_brokerage", "No brokerage fee", "contract", set(), r"^No brokerage Fee$"),
     ("guests_ok", "Overnight guests OK", "contract", {"overnight_guest_ok"}, r"Accommodation for friends"),
     ("non_smoking", "Non-smoking building", "contract", {"nosmoking"}, r"Non-Smoking"),
@@ -73,8 +73,8 @@ AMENITIES: list[tuple[str, str, str, set[str], str | None]] = [
 GROUPS = {"room": "Room", "building": "Building", "contract": "Contract"}
 _COMPILED = [(k, g, icons, re.compile(rx) if rx else None) for k, _, g, icons, rx in AMENITIES]
 
-# Keys that also match outside their display group (Oakhouse lists car parking as a room facility too)
-ANY_GROUP = {"car_parking"}
+# Keys that also match outside their display group (brokered apartments list everything per room)
+ANY_GROUP = {"car_parking", "free_internet"}
 
 unmatched: Counter[tuple[str, str, str | None]] = Counter()
 
@@ -97,7 +97,7 @@ IGNORED_ICONS = {
 IGNORED_LABELS = re.compile(r"^(Man / Woman|Woman Only|Man Only|Close to |Kitchen stove|Long-term lease|"
                             r".*Required$|Invitation of friends|Overnight stays|"
                             # women_only comes from each room's gender attribute instead
-                            r"No Guarantor Deposit$|No furnitures and appliances$|Women only$|Women-only rooms|"
+                            r"No guarantor$|No Guarantor Deposit$|No furnitures and appliances$|Women only$|Women-only rooms|"
                             r"AU$|Netflix$|"
                             # brokered-apartment move-in notes with no filter
                             r"Pets are negotiable$|Instruments are negotiable$|Students welcome$)")
@@ -156,7 +156,19 @@ def unit_amenities(prop: dict[str, Any], room: dict[str, Any], building: set[str
         unit_contract.discard("no_key_money")
         if _is_none_fee(fees["Key money"]):
             unit_contract.add("no_key_money")
+    if "Free Rent" in fees and not _is_none_fee(fees["Free Rent"]):
+        unit_contract.add("campaign")
     keys |= unit_contract
+
+    if room.get("type_key") == "card":
+        # Some only list "Separated bath and toilet" or "Washlet"
+        if "bath_toilet_separate" in keys:
+            keys |= {"private_bath", "private_toilet"}
+        if "washlet" in keys:
+            keys.add("private_toilet")
+        # None list their kitchen, but a floor plan names it (1K, 2LDK), and a 1R is one room with the kitchen in it
+        if re.search(r"K|1R", room.get("floor_plan") or ""):
+            keys.add("private_kitchen")
 
     a = room["attrs"]
     yes = lambda name: a.get(name) == "0"  # Oakhouse uses ○/× → "0" yes, "X" no
@@ -298,7 +310,7 @@ def xross_unit_amenities(room: dict[str, Any], building: set[str], contract: set
     if washers and all(w["label"].startswith("Coin laundry") for w in washers):
         keys.discard("washer_in_room")
     # Apartments list their (free) WiFi per room rather than as a shared facility
-    if any(re.search(r"(?i)^Internet: WiFi \(free\)", line) for line in lines):
+    if any(re.search(r"(?i)^Internet: (WiFi \(free\)|free wi-?fi)", line) for line in lines):
         keys.add("free_internet")
     if room["attrs"].get("gender") == "W":
         keys.add("women_only")
