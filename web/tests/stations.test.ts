@@ -36,10 +36,16 @@ it('lists a station once when listings spell it differently', () => {
   expect(station).toMatchObject({ name: 'Shin-Yokohama', ids: [1, 2], units: 4 });
 });
 
-it('takes the prefecture from the nearest listing', () => {
-  const far = { ...near(1, [['Noborito', 15, [], [1]]]), a: ['tokyo', 'komae'] };
-  const close = { ...near(2, [['Noborito', 3, [], [1]]]), a: ['kanagawa', 'kawasaki'] };
-  expect(listedStations(withStations(far, close))[0].prefecture).toBe('kanagawa');
+it('takes the prefecture from a listing that has one', () => {
+  const unplaced = { ...near(1, [['Soga', 3, ['jr'], [1]]]), a: [] };
+  const placed = { ...near(2, [['Soga', 15, ['jr'], [1]]]), a: ['chiba', 'chuo'] };
+  expect(listedStations(withStations(unplaced, placed))[0].prefecture).toBe('chiba');
+});
+
+it('leaves out stops that have neither a line nor an English name', () => {
+  const [station, ...others] = listedStations(withStations(near(1, [['駐車場', 5, [], [1]], ['東松山', 5, ['tojo'], [2]]])));
+  expect(others).toEqual([]);
+  expect(station.name).toBe('東松山');
 });
 
 it('leaves out buildings without rooms', () => {
