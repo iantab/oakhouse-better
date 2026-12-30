@@ -1,4 +1,7 @@
+import re
 from pathlib import Path
+
+import pytest
 
 import amenities as am
 from parse import parse_listing
@@ -23,7 +26,15 @@ def test_building():
     assert [(s["station"], s["walk_min"]) for s in p["operator_stations"]] == [("Higashi Nakano", 8), ("Higashi Nakano", 7)]
     assert (am.structure(p), am.built_year(p, 2026)) == ("wood", 1998)
     assert p["discounts"] == ["Smart Member"]
-    assert p["_codes"] == {"direction": {"3": "South"}}
+
+
+def test_area_without_breadcrumb():
+    """Listings in cities that Oakhouse has no area page for only name the city in the address."""
+    html = (PAGES / "oakhouse-house.html").read_text(encoding="utf-8")
+    html = re.sub(r"<li itemtype.*?</li>", "", html)
+    html = re.sub(r"(<strong>Address</strong>).*?</li>", r"\1 5-chome, Examplecho, Yokosuka City, Kanagawa Prefecture</li>", html)
+    p = parse_listing(html, "house", 9)
+    assert (p["area_path"], p["prefecture"], p["region"], p["ward"]) == (["kanagawa", "yokosuka"], "Kanagawa", "Yokosuka", "Yokosuka")
 
 
 def test_rooms():
@@ -33,6 +44,21 @@ def test_rooms():
     assert (soon["size_m2"], soon["room_type"], soon["floor_plan"], soon["max_occupancy"]) == (9.9, "Single Room", "1R", 2)
     assert (now["status"], now["available_from"], now["monthly_total"]) == ("available", None, 88000)
     assert full["status"] == "full"
+
+
+@pytest.mark.parametrize("date, status", [("2026/12/29", "available"), ("2026/11/21", "available"), ("2026/12/30", "soon")])
+def test_move_in_date_that_has_passed(date, status):
+    page = (PAGES / "oakhouse-house.html").read_text(encoding="utf-8")
+    assert parse_listing(page.replace("2027/01/15", date), "house", 9)["rooms"][0]["status"] == status
+    page = (PAGES / "oakhouse-apartment.html").read_text(encoding="utf-8")
+    page = page.replace("Move-in date negotiable", f"Vacancy soon {date} ~")
+    assert parse_listing(page, "apartment", 9)["rooms"][0]["status"] == status
+
+
+@pytest.mark.parametrize("floor, label, number", [
+    ("2", None, 2), ("-1", None, -1), ("0", None, None), (None, "3F", 3), (None, "0F", None), (None, None, None)])
+def test_floor(floor, label, number):
+    assert am.floor_number({"attrs": {"floor": floor} if floor else {}, "floor_label": label}) == number
 
 
 def test_amenities():
@@ -47,7 +73,7 @@ def test_amenities():
 
 def test_brokered_apartment():
     p = parse("oakhouse-apartment.html", "apartment")
-    assert (p["name_missing"], p["name"]) == (True, "Apartment near Shiki Station")  # oakhouse.jp leaves some unnamed
+    assert (p["name_missing"], p["name"]) == (True, "Apartment near Shiki Station (Niiza)")  # oakhouse.jp leaves some unnamed
     (room,) = p["rooms"]
     assert (room["id"], room["status"], room["rent"], room["maintenance"], room["monthly_total"]) == ("1003", "available", 70000, 8000, 78000)
     assert (room["size_m2"], am.floor_number(room), room["type_key"]) == (16.5, 10, "card")

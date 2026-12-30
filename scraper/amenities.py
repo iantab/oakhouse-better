@@ -309,11 +309,12 @@ def xross_unit_amenities(room: dict[str, Any], building: set[str], contract: set
 
 
 def floor_number(room: dict[str, Any]) -> int | None:
+    """Floor a room is on, -1 for the first basement; None when unknown, which Oakhouse writes as 0."""
     raw = room["attrs"].get("floor") or ""
     if raw.lstrip("-").isdigit():
-        return int(raw)
+        return int(raw) or None
     m = re.match(r"(\d+)", room.get("floor_label") or "")
-    return int(m.group(1)) if m else None
+    return int(m.group(1)) or None if m else None
 
 
 def is_oakhouse_lease(prop: dict[str, Any]) -> bool:

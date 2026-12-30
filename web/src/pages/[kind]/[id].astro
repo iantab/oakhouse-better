@@ -7,7 +7,7 @@ import StaleNotice from '../../components/StaleNotice.astro';
 import { getBuilding, getBuildings, getData } from '../../lib/data';
 import { COST_NOTE, stayCost, STAYS } from '../../lib/cost';
 import { categoryLabel, isNew, OPERATORS } from '../../lib/filter';
-import { dropLabel, plural, roomName, yen } from '../../lib/format';
+import { dropLabel, floorLabel, plural, roomName, yen } from '../../lib/format';
 import { icon } from '../../lib/icons';
 import type { Building, BuildingRoom } from '../../lib/types';
 
@@ -193,7 +193,7 @@ const description = `${categoryLabel(b.category)} in ${b.ward ?? b.prefecture ??
                       </td>
                       <td class="num" data-stay data-monthly={r.total ?? r.rent} data-fee={r.fee} data-initial={r.initial} hidden></td>
                       {hasSize && <td class="num">{r.size != null ? `${r.size}㎡` : '—'}</td>}
-                      {hasFloor && <td class="num">{r.floor != null ? `${r.floor}F` : '—'}</td>}
+                      {hasFloor && <td class="num">{floorLabel(r.floor)}</td>}
                       <td class="opt">{r.type ?? ''}</td>
                     </tr>
                     {roomDetails(r) && (

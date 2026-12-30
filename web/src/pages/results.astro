@@ -75,7 +75,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
   import { costHtml, unitCost } from '../lib/cost';
   import { categoryLabel, DEFAULT_SORT, isNew, loadIndex, OPERATORS, PAGE_SIZE, parseQuery, price, search, type Group } from '../lib/filter';
   import { showFacets } from '../lib/facets';
-  import { dropLabel, esc, plural, roomName, yen } from '../lib/format';
+  import { dropLabel, esc, floorLabel, plural, roomName, yen } from '../lib/format';
   import { icon } from '../lib/icons';
   import type { IndexProperty, IndexUnit, SearchIndex } from '../lib/types';
 
@@ -108,7 +108,7 @@ const amenityLabels = Object.fromEntries(amenities.items.map((a) => [a.key, a.la
       <td class="num"><strong>${yen(price(u))}</strong>${u.pd ? `<div class="price-drop">${dropLabel(u.pd)}</div>` : ''}${u.t != null && u.r != null && u.t !== u.r ? `<div class="text-xs text-muted-foreground">rent ${yen(u.r)}</div>` : ''}</td>
       ${stay ? `<td class="num">${costHtml(unitCost(p, u, stay))}</td>` : ''}
       <td class="num">${u.sz != null ? `${u.sz}㎡` : '—'}</td>
-      <td class="num">${u.f != null ? `${u.f}F` : '—'}</td>
+      <td class="num">${floorLabel(u.f)}</td>
       <td class="opt">${esc(u.rt ?? '')}</td>
     </tr>`;
   }

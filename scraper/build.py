@@ -11,7 +11,7 @@ CI runs the two stages as separate workflow steps ("Scrape listings", "Parse & e
 
 Outputs (all gitignored, regenerated every run):
     web/src/data/buildings.json         facts for our building pages (/house/{id}/, /apartment/{id}/)
-    web/src/data/areas.json, codes.json, amenities.json, meta.json
+    web/src/data/areas.json, amenities.json, meta.json
     web/public/data/search-index.json   compact rows the results page filters in the browser (and the
                                         line search page reads at build time)
     web/public/data/history.json        when rooms became free and past prices (see history.py)
@@ -56,7 +56,6 @@ MANIFEST = CACHE_DIR / "manifest.json"  # what the fetch stage downloaded; the p
 WALK_M_PER_MIN = 80      # Japanese real-estate standard (不動産の表示に関する公正競争規約)
 DETOUR = 1.25            # straight line → street distance
 MAX_WALK_MIN = 20
-DIRECTION_FIXES = {"Notrh": "North"}
 
 
 def _distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -334,7 +333,6 @@ def process_stage(args: argparse.Namespace) -> None:
         # 1. Parse
         with step("parse oakhouse"):
             props: list[dict[str, Any]] = []
-            codes: dict[str, dict[str, str]] = defaultdict(dict)
             entries = manifest["oakhouse"][: args.limit] if args.limit else manifest["oakhouse"]
             for kind, pid in entries:
                 path = cache_path(kind, pid)
@@ -346,9 +344,6 @@ def process_stage(args: argparse.Namespace) -> None:
                 except Exception as exc:
                     log.error("parse %s/%d failed: %s", kind, pid, exc)
                     continue
-                for name, values in prop.pop("_codes").items():
-                    for value, label in values.items():
-                        codes[name][value] = DIRECTION_FIXES.get(label, label)
                 if prop["name_missing"] and not prop["rooms"]:
                     log.warning("%s/%d: no name and no rooms, skipping", kind, pid)
                     continue
@@ -375,8 +370,6 @@ def process_stage(args: argparse.Namespace) -> None:
             for p in props:
                 # Xross pages already give an English street address and postcode; only Oakhouse needs Nominatim
                 p["geo"] = geocoder.lookup(p["lat"], p["lng"]) if p["lat"] is not None and p["operator"] == "oakhouse" else None
-                if p["geo"] and not p["ward"]:
-                    p["ward"] = p["geo"].get("ward")
                 p["stations"] = nearest_stations(p, stations, grid) if stations else []
             geocoder.save()
 
@@ -448,7 +441,6 @@ def process_stage(args: argparse.Namespace) -> None:
         # 4. Write
         with step("write data files"):
             write_json(WEB_DATA / "areas.json", _areas(props, unit_counts))
-            write_json(WEB_DATA / "codes.json", codes, pretty=True)
             write_json(WEB_DATA / "amenities.json", {"groups": am.GROUPS, "items": am.catalog()}, pretty=True)
             write_json(WEB_DATA / "meta.json", meta, pretty=True)
             write_json(WEB_DATA / "buildings.json", buildings)  # our building pages, read at build time
@@ -456,7 +448,7 @@ def process_stage(args: argparse.Namespace) -> None:
                        {"updated": now, "amenities": amenity_keys, "properties": index_props, "units": index_units})
             write_json(WEB_PUBLIC_DATA / "history.json", room_history)
             # Publish the generated files too, so `npm run data:pull` can fetch them from the live site
-            for name in ("areas.json", "codes.json", "amenities.json", "meta.json", "buildings.json"):
+            for name in ("areas.json", "amenities.json", "meta.json", "buildings.json"):
                 shutil.copyfile(WEB_DATA / name, WEB_PUBLIC_DATA / name)
             if baseline is not None:
                 write_json(LAST_GOOD, {"updated": now, "operators": baseline}, pretty=True)
