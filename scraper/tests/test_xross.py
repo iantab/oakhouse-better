@@ -89,6 +89,12 @@ def test_amenities():
     assert {"two_people", "women_only", "furnished"} <= am.xross_unit_amenities(p["rooms"][0], building, contract)
 
 
+@pytest.mark.parametrize("internet", ["WiFi (free)", "Free Wi-Fi"])
+def test_free_internet_of_an_apartment(internet):
+    room = {**parse()["rooms"][0], "facilities": {"Internet": [{"label": internet}]}}
+    assert "free_internet" in am.xross_unit_amenities(room, set(), set())
+
+
 def test_unknown_layout_is_an_error():
     with pytest.raises(ValueError, match="layout"):
         parse('<h1 class="c-ttl03">04 Xross Example 1</h1>')
