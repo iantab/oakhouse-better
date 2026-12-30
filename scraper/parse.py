@@ -10,7 +10,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 _COORD_RE = re.compile(r"maps\?q=(-?[\d.]+),(-?[\d.]+)")
 _DATE_RE = re.compile(r"(\d{4})/(\d{2})/(\d{2})")
 _WALK_RE = re.compile(r"(\d+)\s*min")
-_NUM_RE = re.compile(r"[\d,]+(?:\.\d+)?")
+_NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _ICON_RE = re.compile(r"/svg/icn-([\w-]+)\.svg")
 
 
