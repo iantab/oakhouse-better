@@ -396,7 +396,7 @@ def _room_status(info: str) -> tuple[str, str | None]:
     return "available", None
 
 
-def _parse_rooms(html: str, xid: int, kind: str, women_only: bool, registration_fee: int | None,
+def _parse_rooms(html: str, xid: int, women_only: bool, registration_fee: int | None,
                  building_size: float | None) -> list[dict[str, Any]]:
     tree = LexborHTMLParser(html)
     type_names = [_text(li.css_first("span")) for li in tree.css(".tab-btn-list li")]  # not the "2 available" beside it
@@ -421,8 +421,6 @@ def _parse_rooms(html: str, xid: int, kind: str, women_only: bool, registration_
                     size = float(m.group().replace(",", "")) if m else size
                 elif label:
                     facilities[label] = _facility_items(td)
-            # Apartment units are numbered by floor ("302" → 3F); share-house rooms aren't ("03")
-            floor = f"{number[:-2]}F" if kind == "apartment" and re.fullmatch(r"\d{3,4}", number) else None
             rooms.append({
                 "id": (card.attributes.get("id") or "").removeprefix("room-") or f"{xid}-{i}-{number}",  # Xross's own room id
                 "number": number,
@@ -435,7 +433,6 @@ def _parse_rooms(html: str, xid: int, kind: str, women_only: bool, registration_
                 "size_m2": size,
                 "room_type": type_names[i] if i < len(type_names) else "",
                 "floor_plan": None,
-                "floor_label": floor,
                 "max_occupancy": 2 if any(k.startswith("2 people") for k in facilities) else None,
                 "requirements": [],
                 "features": features,
@@ -520,7 +517,7 @@ def parse_xross(detail_html: str, rooms_html: str, xid: int, path: str) -> dict[
         "building": building,
         "shared_facilities": shared,
         "room_types": [],
-        "rooms": _parse_rooms(rooms_html, xid, kind, women_only, _yen(registration_fee.split("→")[-1]),
+        "rooms": _parse_rooms(rooms_html, xid, women_only, _yen(registration_fee.split("→")[-1]),
                               float(size.group(1)) if size else None),
     }
 
