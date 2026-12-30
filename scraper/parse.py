@@ -7,6 +7,9 @@ from typing import Any
 
 from selectolax.lexbor import LexborHTMLParser, LexborNode
 
+import areas
+from common import today
+
 _COORD_RE = re.compile(r"maps\?q=(-?[\d.]+),(-?[\d.]+)")
 _DATE_RE = re.compile(r"(\d{4})/(\d{2})/(\d{2})")
 _WALK_RE = re.compile(r"(\d+)\s*min")
@@ -71,6 +74,11 @@ def _labelled_values(scope: LexborNode, title_sel: str) -> dict[str, str]:
     return out
 
 
+def _vacancy(available_from: str | None) -> str:
+    """Status of a free room. Oakhouse keeps showing a move-in date after it has passed."""
+    return "soon" if available_from and available_from > today() else "available"
+
+
 def _parse_room(row: LexborNode) -> dict[str, Any]:
     attrs = {k[5:]: v for k, v in row.attrs.items() if k.startswith("data-") and v is not None}
     head = row.css_first(".ext-spheader")
@@ -108,7 +116,7 @@ def _parse_room(row: LexborNode) -> dict[str, Any]:
     return {
         "id": row.attrs.get("id"),
         "number": number,
-        "status": "available" if status == "vacancy" and not available_from else ("soon" if status == "vacancy" else "full"),
+        "status": _vacancy(available_from) if status == "vacancy" else "full",
         "available_from": available_from,
         "rent": prices.get("Rent"),
         "maintenance": prices.get("Maintenance fee"),
@@ -166,7 +174,7 @@ def _parse_card(card: LexborNode) -> dict[str, Any]:
     size_m = _NUM_RE.search(inline.get("Size", ""))
     status = attrs.get("status")
     if status == "vacancy" or "Vacancy" in status_text:
-        st = "soon" if available_from or "soon" in status_text.lower() else "available"
+        st = "soon" if not available_from and "soon" in status_text.lower() else _vacancy(available_from)
     else:
         st = "full"
     rent = _yen(table.get("Rent", ""))
@@ -195,17 +203,6 @@ def _parse_card(card: LexborNode) -> dict[str, Any]:
         "move_in": inline.get("handover and move-in"),
         "attrs": attrs,
     }
-
-
-def _filter_codes(tree: LexborHTMLParser) -> dict[str, dict[str, str]]:
-    """Value → label maps from the page's room filter drawer (e.g. direction 3 → South)."""
-    codes: dict[str, dict[str, str]] = {}
-    for inp in tree.css("label.c-checkbox input[name], label.c-radio input[name]"):
-        name, value = inp.attrs.get("name"), inp.attrs.get("value")
-        label = _text(inp.parent)
-        if name and value is not None and label:
-            codes.setdefault(name, {})[value] = label
-    return codes
 
 
 def parse_listing(html: str, kind: str, pid: int, base_url: str = "https://www.oakhouse.jp") -> dict[str, Any]:
@@ -326,15 +323,19 @@ def parse_listing(html: str, kind: str, pid: int, base_url: str = "https://www.o
         room["specific_facilities"] = []
         rooms.append(room)
 
-    prefecture = area_crumbs[0]["name"] if area_crumbs else None
-    region = area_crumbs[1]["name"] if len(area_crumbs) > 1 else None
-    ward = area_crumbs[2]["name"] if len(area_crumbs) > 2 else None
     # Area hrefs look like /eng/area/tokyo/<region>/<ward>/apartment/furnished; the first
     # len(area_crumbs) segments after /area/ are the hierarchy, the rest is a category suffix.
     area_path: list[str] = []
+    prefecture = region = ward = None
     if area_crumbs:
         segments = area_crumbs[-1]["href"].split("/eng/area/", 1)[1].strip("/").split("/")
         area_path = segments[: len(area_crumbs)]
+        names = [areas.NAMES.get(slug, c["name"]) for slug, c in zip(area_path, area_crumbs)]
+        prefecture = names[0]
+        if len(names) > 1:  # outside Tokyo the city is both region and ward
+            region, ward = names[1], names[-1]
+    elif area := areas.by_address(address):  # a city that isn't in Oakhouse's area list
+        area_path, prefecture, region, ward = area
 
     name_missing = not name
     if name_missing:
@@ -369,5 +370,4 @@ def parse_listing(html: str, kind: str, pid: int, base_url: str = "https://www.o
         "shared_facilities": shared,
         "room_types": room_types,
         "rooms": rooms,
-        "_codes": _filter_codes(tree),
     }

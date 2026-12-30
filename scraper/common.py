@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,11 @@ def setup_logging(verbose: bool = False) -> None:
         datefmt="%H:%M:%S",
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def today() -> str:
+    """Today's date in Japan (ISO), to tell whether a move-in date has passed."""
+    return datetime.now(timezone(timedelta(hours=9))).date().isoformat()
 
 
 class PoliteClient:

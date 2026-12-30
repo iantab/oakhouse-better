@@ -59,7 +59,7 @@ const base = import.meta.env.BASE_URL;
   import { costHtml, STAYS, unitCost } from '../lib/cost';
   import { categoryLabel, loadIndex, OPERATORS, price } from '../lib/filter';
   import { queryString } from '../lib/form';
-  import { esc, plural, roomName, yen } from '../lib/format';
+  import { esc, floorLabel, plural, roomName, yen } from '../lib/format';
   import { buildingUrl, extLink, genderHtml, monthlyHtml, statusHtml } from '../lib/listing';
   import { SAVED_CHANGED, saveButton, savedRooms, setSavedRooms, syncSaved } from '../lib/shortlist';
   import type { SearchIndex } from '../lib/types';
@@ -109,7 +109,7 @@ const base = import.meta.env.BASE_URL;
         ${row('Walk to station', ({ p }) => byWalk(p).slice(0, 3).map(([name, walk], i) => `<div${i ? ' class="text-xs font-normal text-muted-foreground"' : ''}>${esc(name)}${walk != null ? ` ${walk} min` : ''}</div>`).join(''), bestOf(walks, 'low'))}
         ${row('Area', ({ p }) => esc(p.w ?? ''))}
         ${row('Room type', ({ u }) => esc(u.rt ?? ''))}
-        ${row('Floor', ({ u }) => (u.f != null ? `${u.f}F` : ''))}
+        ${row('Floor', ({ u }) => floorLabel(u.f))}
         ${row('Building', ({ p }) => [p.b ? STRUCTURE[p.b as keyof typeof STRUCTURE] : '', p.y ? `built ${p.y}` : ''].filter(Boolean).join(', '))}
       </tbody>
     </table></div></div>`;

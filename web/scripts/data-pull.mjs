@@ -12,7 +12,6 @@ const root = join(import.meta.dirname, '..');
 // (so the next pull — locally or in CI — finds every file on the live site again).
 const files = {
   'areas.json': ['src/data', 'public/data'],
-  'codes.json': ['src/data', 'public/data'],
   'amenities.json': ['src/data', 'public/data'],
   'meta.json': ['src/data', 'public/data'],
   'buildings.json': ['src/data', 'public/data'],

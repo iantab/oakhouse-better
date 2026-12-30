@@ -1,4 +1,3 @@
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -10,16 +9,6 @@ PAGES = Path(__file__).parent / "pages"
 DETAIL = (PAGES / "xross-house.html").read_text(encoding="utf-8")
 ROOMS = (PAGES / "xross-rooms.html").read_text(encoding="utf-8")
 PATH = "sharehouse/tokyo/city/taito/xross-12"
-
-
-@pytest.fixture(autouse=True)
-def fixed_today(monkeypatch):
-    class Today(date):
-        @classmethod
-        def today(cls):
-            return cls(2026, 12, 29)
-
-    monkeypatch.setattr(xross, "date", Today)
 
 
 def parse(detail=DETAIL, rooms=ROOMS):
